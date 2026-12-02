@@ -1,0 +1,14 @@
+# Documents de travail (non partagés ; le dépôt aura un README.md)
+*.md
+!README.md
+
+# Exports Lottie d'origine (copiés à l'identique en .json)
+*.lot
+
+# Sauvegardes automatiques d'éditeurs
+*~
+
+# Dépendances de développement (Playwright)
+node_modules/
+test-results/
+playwright-report/
