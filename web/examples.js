@@ -17,7 +17,7 @@ async function loadExampleList() {
     examples = (await response.json()).examples;
   } catch (err) {
     console.error(err);
-    examplesList.innerHTML = '<p class="small">Les exemples sont indisponibles.</p>';
+    examplesList.innerHTML = `<p class="small">${t('examples.unavailable')}</p>`;
     return;
   }
   examplesList.innerHTML = '';
@@ -38,10 +38,13 @@ async function loadExampleList() {
 }
 
 // Crédits demandés par la licence CC BY 4.0, dans l'« À propos ».
+// L'extrait est décrit dans la langue de la page.
+const EXCERPT = { fr: '60 premières secondes, fondu de 2 s', en: 'first 60 seconds, 2 s fade-out' };
 function showCredits() {
   creditsEl.innerHTML = examples.map((e) => `<li><a href="${e.source_url}" target="_blank" rel="noopener">${e.credit}</a>,
-    licence <a href="${e.license_url}" target="_blank" rel="noopener">${e.license}</a> (${e.excerpt}).</li>`).join('');
+    ${t('credits.license')} <a href="${e.license_url}" target="_blank" rel="noopener">${e.license}</a> (${EXCERPT[lang]}).</li>`).join('');
 }
+window.addEventListener('mubirds:lang', () => { if (examples.length) showCredits(); });
 
 async function loadExample(example) {
   const myLoad = ++loadId;
@@ -63,7 +66,7 @@ async function loadExample(example) {
     }
   } catch (err) {
     console.warn(`Exemple ${example.id} : ${err.message}`);
-    if (myLoad === loadId) showStatus("Cet exemple n'est pas encore prêt.", { error: true });
+    if (myLoad === loadId) showStatus(t('examples.notReady'), { error: true });
   }
 }
 

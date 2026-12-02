@@ -14,7 +14,9 @@ models:
 
 # MuBirds
 
-Chaque instrument d'un morceau devient un oiseau qui siffle sa partie.
+*Un oiseau, un air. — One bird, one tune.*
+
+Chaque instrument d'un morceau devient un oiseau qui siffle sa partie. La page existe en français et en anglais (langue du navigateur, ou bouton FR/EN).
 
 MuBirds est une démo web construite sur [MuScriptor](https://github.com/muscriptor/muscriptor), un modèle open source de Kyutai et Mirelo qui transcrit un morceau mixé en une partition par instrument. Les oiseaux rejouent ces partitions : on peut faire taire chacun d'eux et comparer avec le morceau original.
 

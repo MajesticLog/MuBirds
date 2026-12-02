@@ -54,7 +54,7 @@ window.addEventListener('mubirds:transcription', (event) => {
 window.addEventListener('mubirds:size', (event) => {
   if (results[event.detail] && current !== results[event.detail]) {
     show(event.detail);
-    showStatus(`Résultat de muscriptor-${event.detail}`);
+    showStatus(t('result.switched', { size: event.detail }));
   }
 });
 
@@ -64,15 +64,22 @@ function show(size) {
   if (playing) stop();
   current = results[size];
   tracks = shownTracks(current).map((track) => ({ track, muted: false, sound: null, part: null, spans: noteSpans(track) }));
-  const r = current;
-  const tempo = r.bpm ? `${Math.round(r.bpm)} BPM` : 'tempo non trouvé';
-  const hidden = Math.max(0, r.tracks.length - MAX_BIRDS);
-  const more = hidden ? ` (+ ${hidden} non affiché${hidden > 1 ? 's' : ''})` : '';
-  const n = r.tracks.length;
-  const title = r.title ? `${r.title} · ` : '';
-  infoEl.textContent = `${title}${sizeOf(r)} · ${tempo} · ${n} instrument${n > 1 ? 's' : ''}${more}`;
+  showInfo();
   setScene('birds');
   buildBirds();
+}
+
+// Ligne sous les partitions : titre, taille du modèle, tempo, instruments.
+function showInfo() {
+  if (!current) return;
+  const r = current;
+  const tempo = r.bpm ? t('info.tempo', { bpm: Math.round(r.bpm) }) : t('info.noTempo');
+  const hidden = Math.max(0, r.tracks.length - MAX_BIRDS);
+  const more = hidden ? t(hidden > 1 ? 'info.hiddenPlural' : 'info.hidden', { n: hidden }) : '';
+  const n = r.tracks.length;
+  const title = r.title ? `${r.title} · ` : '';
+  const noNotes = tracks.length ? '' : t('info.noNotes');
+  infoEl.textContent = `${title}${sizeOf(r)} · ${tempo} · ${t(n > 1 ? 'info.instrumentsPlural' : 'info.instruments', { n })}${more}${noNotes}`;
 }
 
 function selectedKind() {
@@ -111,10 +118,7 @@ async function buildBirds() {
   const myBuild = ++buildId;
   clearBirds();
   if (!playing) listenBtn.disabled = true;
-  if (!tracks.length) {
-    infoEl.textContent += ' · aucune note trouvée';
-    return;
-  }
+  if (!tracks.length) return; // la ligne d'info le dit déjà
 
   const kind = selectedKind();
   if (kind === 'lottie') await waitFor(() => window.lottie); // lottie-web se charge sans bloquer la page
@@ -129,7 +133,7 @@ async function buildBirds() {
     perches = await createPerches(perchesEl, specs, { isCurrent: () => myBuild === buildId });
   } catch (err) {
     console.error(err);
-    showStatus('Impossible de charger les oiseaux.', { error: true });
+    showStatus(t('birds.error'), { error: true });
     return;
   }
   if (myBuild !== buildId) return;
@@ -201,11 +205,11 @@ function animate() {
 
 async function play() {
   if (!window.AudioContext && !window.webkitAudioContext) {
-    showStatus("Le son n'est pas disponible dans ce navigateur.", { error: true });
+    showStatus(t('sound.none'), { error: true });
     return;
   }
   if (!window.Tone) {
-    showStatus('Le son se charge encore. Réessaie dans un instant.');
+    showStatus(t('sound.loading'));
     return;
   }
   // Dans le clic : sur iPhone, le son n'est autorisé qu'après un geste.
@@ -242,7 +246,7 @@ async function play() {
   }
   playing = true;
   listenBtn.classList.add('playing');
-  listenBtn.setAttribute('aria-label', 'Arrêter');
+  listenBtn.setAttribute('aria-label', t('stop'));
   animate();
 }
 
@@ -273,7 +277,7 @@ function stop() {
   cancelAnimationFrame(frame);
   playing = false;
   listenBtn.classList.remove('playing');
-  listenBtn.setAttribute('aria-label', 'Écouter');
+  listenBtn.setAttribute('aria-label', t('play'));
   drawScores(0);
 }
 
@@ -293,6 +297,11 @@ withOriginal.addEventListener('click', () => {
 // Changer de style d'oiseaux : on refait les oiseaux, sans arrêter la musique ;
 // les nouveaux dansent dès le temps suivant.
 window.addEventListener('mubirds:kind', () => { if (current) buildBirds(); });
+// Changer de langue : la ligne d'info et le bouton lecture suivent.
+window.addEventListener('mubirds:lang', () => {
+  showInfo();
+  listenBtn.setAttribute('aria-label', t(playing ? 'stop' : 'play'));
+});
 // La largeur des partitions suit celle de la fenêtre.
 window.addEventListener('resize', () => { if (!playing) drawScores(0); });
 

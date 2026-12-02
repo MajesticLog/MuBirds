@@ -117,10 +117,16 @@ body.s-analyse .scene.analysis, body.s-birds .scene.birds { display: block; anim
 }
 .ib.robot[data-size="medium"] .badge { background: #8a63c9; }
 
+/* Coin en haut à droite : langue et à-propos. */
+.corner { position: fixed; top: 14px; right: 16px; z-index: 5; display: flex; gap: 8px; }
 .about {
-  position: fixed; top: 14px; right: 16px; z-index: 5; width: 38px; height: 38px; border-radius: 12px;
-  border: none; background: var(--wisteria); color: var(--deep); font: 700 17px var(--title); cursor: pointer;
+  width: 38px; height: 38px; border-radius: 12px; border: none; background: var(--wisteria); color: var(--deep);
+  font: 700 17px var(--title); cursor: pointer; transition: transform 0.18s var(--spring);
 }
+.about.lang { width: auto; padding: 0 10px; font: 700 13px var(--ui); letter-spacing: 0.04em; background: var(--lime); color: var(--leaf); }
+
+/* Blocs écrits dans une seule langue (à-propos). */
+html[lang="fr"] [data-lang="en"], html[lang="en"] [data-lang="fr"] { display: none; }
 
 /* --- Bulles (exemples, ton morceau) -------------------------------------------- */
 .bubble {

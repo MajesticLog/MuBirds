@@ -51,7 +51,7 @@ async function readJson(response) {
   try { body = await response.json(); } catch { /* réponse non JSON */ }
   if (!response.ok) {
     const detail = body && typeof body.detail === 'string' ? body.detail : null;
-    throw new Error(detail || `Le serveur a répondu ${response.status}.`);
+    throw new Error(detail ? serverText(detail) : t('err.server', { status: response.status }));
   }
   return body;
 }
@@ -85,29 +85,30 @@ document.addEventListener('keydown', (event) => { if (event.key === 'Escape') cl
 
 // --- Style d'oiseaux et taille du modèle -----------------------------------
 
+function updateKindLabel() {
+  const kind = kindBtn.dataset.kind;
+  kindBtn.dataset.tip = t(`kind.${kind}`);
+  kindBtn.setAttribute('aria-label', t(`kind.aria.${kind}`));
+}
 kindBtn.addEventListener('click', () => {
   closeBubbles();
-  const kind = kindBtn.dataset.kind === 'lottie' ? 'svg' : 'lottie';
-  kindBtn.dataset.kind = kind;
-  const label = kind === 'lottie' ? 'Oiseaux dessinés' : 'Oiseaux SVG';
-  kindBtn.dataset.tip = label;
-  kindBtn.setAttribute('aria-label', `Style d'oiseaux : ${kind === 'lottie' ? 'dessinés' : 'SVG'}`);
-  window.dispatchEvent(new CustomEvent('mubirds:kind', { detail: kind }));
+  kindBtn.dataset.kind = kindBtn.dataset.kind === 'lottie' ? 'svg' : 'lottie';
+  updateKindLabel();
+  window.dispatchEvent(new CustomEvent('mubirds:kind', { detail: kindBtn.dataset.kind }));
 });
 
 let modelStates = {}; // état de chaque taille, donné par le serveur
-const MODEL_TEXT = { small: 'Modèle small : rapide', medium: 'Modèle medium : plus juste, plus lent' };
-const STATE_TEXT = { chargement: ' (se réveille)', erreur: ' (indisponible)' };
+const STATE_KEY = { chargement: 'model.loading', erreur: 'model.error' };
 function updateModelTip() {
   const size = modelBtn.dataset.size;
-  modelBtn.dataset.tip = MODEL_TEXT[size] + (STATE_TEXT[modelStates[size]] || '');
+  modelBtn.dataset.tip = t(`model.${size}`) + (STATE_KEY[modelStates[size]] ? t(STATE_KEY[modelStates[size]]) : '');
+  modelBtn.setAttribute('aria-label', t('model.aria', { size }));
 }
 modelBtn.addEventListener('click', () => {
   closeBubbles();
   const size = modelBtn.dataset.size === 'small' ? 'medium' : 'small';
   modelBtn.dataset.size = size;
   modelBtn.querySelector('.badge').textContent = size === 'small' ? 'S' : 'M';
-  modelBtn.setAttribute('aria-label', `Modèle : ${size}`);
   updateModelTip();
   window.dispatchEvent(new CustomEvent('mubirds:size', { detail: size }));
 });
@@ -118,24 +119,19 @@ function selectedSize() { return modelBtn.dataset.size; }
 // Un Space gratuit s'endort sans visite. Si la page s'affiche, le serveur est
 // réveillé ; les modèles, eux, peuvent encore être en train de se charger.
 // Le message s'affiche dans la bulle « ton morceau », pas sur l'écran de repos.
+let healthKey = null; // message d'état du serveur (clé de traduction), ou null
+function showHealth() { uploadNote.textContent = healthKey ? t(healthKey) : ''; }
 async function checkHealth() {
   try {
     const health = await readJson(await fetch('/api/health'));
     modelStates = health.models || {};
     updateModelTip();
     if (Object.values(modelStates).includes('chargement')) setTimeout(checkHealth, 5000);
-    if (health.model === 'chargement') {
-      uploadNote.textContent = 'Le modèle se réveille, ça peut prendre une minute.';
-    } else if (health.model === 'absent') {
-      uploadNote.textContent = "L'analyse de morceaux n'est pas encore disponible. Les exemples arrivent bientôt.";
-    } else if (health.model === 'erreur') {
-      uploadNote.textContent = "Le modèle n'a pas pu démarrer : l'analyse de morceaux est indisponible pour l'instant.";
-    } else {
-      uploadNote.textContent = '';
-    }
+    healthKey = { chargement: 'health.loading', absent: 'health.absent', erreur: 'health.error' }[health.model] || null;
   } catch {
-    uploadNote.textContent = 'Le serveur ne répond pas. Réessaie dans un instant.';
+    healthKey = 'health.down';
   }
+  showHealth();
 }
 
 // --- Choix du fichier (clic ou glisser-déposer) ----------------------------
@@ -144,8 +140,8 @@ let chosenFile = null;
 function chooseFile(file) {
   chosenFile = file || null;
   dropEl.classList.toggle('chosen', !!chosenFile);
-  dropText.textContent = chosenFile ? chosenFile.name : 'Dépose un fichier audio';
-  dropHint.textContent = chosenFile ? '· touche pour en changer' : 'ou touche pour choisir';
+  dropText.textContent = chosenFile ? chosenFile.name : t('upload.drop');
+  dropHint.textContent = chosenFile ? t('upload.change') : t('upload.pick');
 }
 fileInput.addEventListener('change', () => chooseFile(fileInput.files[0]));
 dropEl.addEventListener('dragover', (event) => { event.preventDefault(); dropEl.classList.add('over'); });
@@ -162,11 +158,9 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const file = chosenFile;
   // Vérifications côté page : un message immédiat, sans attendre le serveur.
-  if (!file) return showStatus('Choisis un fichier audio.', { error: true });
-  if (file.size > MAX_BYTES) return showStatus('Fichier trop lourd : 10 Mo au maximum.', { error: true });
-  if (!rightsInput.checked) {
-    return showStatus('Coche « je détiens les droits sur ce morceau ».', { error: true });
-  }
+  if (!file) return showStatus(t('err.noFile'), { error: true });
+  if (file.size > MAX_BYTES) return showStatus(t('err.tooBig'), { error: true });
+  if (!rightsInput.checked) return showStatus(t('err.rights'), { error: true });
 
   const data = new FormData();
   data.append('file', file);
@@ -175,11 +169,11 @@ form.addEventListener('submit', async (event) => {
   sendBtn.disabled = true;
   const previous = scene;
   closeBubbles();
-  showAnalysis('Envoi du morceau…', '', null);
+  showAnalysis(t('analysis.sending'), '', null);
   try {
     const job = await readJson(await fetch('/api/transcribe', { method: 'POST', body: data }));
     const result = await followJob(job.job);
-    showStatus('Les oiseaux ont fini d’écouter !');
+    showStatus(t('analysis.done'));
     // Le lecteur (player.js) reçoit les notes et le morceau original, qui reste dans le navigateur.
     window.dispatchEvent(new CustomEvent('mubirds:transcription', { detail: { result, file } }));
   } catch (err) {
@@ -212,15 +206,15 @@ async function followJob(jobId) {
   for (;;) {
     const job = await readJson(await fetch(`/api/jobs/${jobId}`));
     if (job.status === 'done') return job.result;
-    if (job.status === 'error') throw new Error(job.error);
+    if (job.status === 'error') throw new Error(serverText(job.error));
     if (job.status === 'waiting') {
-      showAnalysis('Les oiseaux attendent leur tour…',
-        job.position === 1 ? 'Ton morceau est le prochain.' : `Position ${job.position} dans la file.`, null);
+      showAnalysis(t('analysis.waiting'),
+        job.position === 1 ? t('analysis.next') : t('analysis.position', { n: job.position }), null);
     } else if (job.progress) {
       const [done, total] = job.progress;
-      showAnalysis('Les oiseaux écoutent ton morceau…', `${done} sur ${total} morceaux de 5 secondes`, job.progress);
+      showAnalysis(t('analysis.listening'), t('analysis.progress', { done, total }), job.progress);
     } else {
-      showAnalysis('Les oiseaux écoutent ton morceau…', 'Sur ce serveur, compte quelques minutes.', null);
+      showAnalysis(t('analysis.listening'), t('analysis.slow'), null);
     }
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
@@ -230,5 +224,19 @@ async function followJob(jobId) {
 
 const about = document.getElementById('about');
 document.getElementById('about-open').addEventListener('click', () => { closeBubbles(); about.showModal(); });
+
+// --- Langue -------------------------------------------------------------------
+
+const langBtn = document.getElementById('lang-btn');
+langBtn.addEventListener('click', () => setLang(lang === 'fr' ? 'en' : 'fr'));
+// Textes que ce fichier gère lui-même, refaits à chaque changement de langue.
+window.addEventListener('mubirds:lang', () => {
+  langBtn.textContent = lang === 'fr' ? 'EN' : 'FR';
+  updateKindLabel();
+  updateModelTip();
+  chooseFile(chosenFile);
+  showHealth();
+});
+applyLang();
 
 checkHealth();

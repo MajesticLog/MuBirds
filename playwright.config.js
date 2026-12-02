@@ -23,7 +23,9 @@ module.exports = defineConfig({
       env: { MUBIRDS_UPLOAD_DIR: path.resolve(__dirname, 'tests/.uploads') },
     },
   ],
-  use: { baseURL: 'http://127.0.0.1:8123' },
+  // Navigateurs de test en français : la page choisit sa langue d'après le
+  // navigateur (le test i18n.spec.js passe en anglais lui-même).
+  use: { baseURL: 'http://127.0.0.1:8123', locale: 'fr-FR' },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
