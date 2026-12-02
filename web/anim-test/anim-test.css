@@ -1,0 +1,28 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #f4efe6;
+  color: #2b2b2b;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem 1rem;
+}
+
+#bird {
+  width: min(80vw, 320px);
+  aspect-ratio: 1;
+}
+
+#play {
+  font-size: 1.1rem;
+  padding: 0.6rem 1.6rem;
+  border-radius: 999px;
+  border: 2px solid #2b2b2b;
+  background: white;
+  cursor: pointer;
+}

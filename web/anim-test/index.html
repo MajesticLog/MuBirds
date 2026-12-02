@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuBirds — test d'animation</title>
+  <link rel="stylesheet" href="anim-test.css">
+  <!-- lottie-web : lit les animations exportées depuis Glaxnimate -->
+  <script src="https://cdn.jsdelivr.net/npm/lottie-web@5.13.0/build/player/lottie.min.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Test d'animation</h1>
+    <!-- lottie-web dessine l'oiseau dans ce conteneur -->
+    <div id="bird" aria-label="Oiseau vert"></div>
+    <button id="play" type="button">Jouer</button>
+    <p id="status" role="status">Chargement de l'oiseau…</p>
+  </main>
+  <script src="anim-test.js"></script>
+</body>
+</html>

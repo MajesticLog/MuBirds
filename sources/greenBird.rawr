@@ -49,51 +49,6 @@
                             "render": true,
                             "shapes": [
                                 {
-                                    "__type__": "PreCompLayer",
-                                    "composition": null,
-                                    "group_color": "#00000000",
-                                    "locked": false,
-                                    "name": "Composition Layer",
-                                    "opacity": {
-                                        "value": 1
-                                    },
-                                    "size": {
-                                        "height": 512,
-                                        "width": 512
-                                    },
-                                    "timing": {
-                                        "__type__": "StretchableTime",
-                                        "start_time": 0,
-                                        "stretch": 1
-                                    },
-                                    "transform": {
-                                        "__type__": "Transform",
-                                        "anchor_point": {
-                                            "value": {
-                                                "x": 256,
-                                                "y": 256
-                                            }
-                                        },
-                                        "position": {
-                                            "value": {
-                                                "x": 256,
-                                                "y": 256
-                                            }
-                                        },
-                                        "rotation": {
-                                            "value": 0
-                                        },
-                                        "scale": {
-                                            "value": {
-                                                "x": 1,
-                                                "y": 1
-                                            }
-                                        }
-                                    },
-                                    "uuid": "3f13ee38-6958-490a-8d3a-d6138258e790",
-                                    "visible": true
-                                },
-                                {
                                     "__type__": "Image",
                                     "group_color": "#00000000",
                                     "image": "99c481a5-fc64-4c09-9b94-50fb8f35365a",
@@ -331,7 +286,7 @@
                                                 "y": 0
                                             },
                                             "time": 75,
-                                            "value": -10
+                                            "value": -6.303718566894531
                                         },
                                         {
                                             "after": {
@@ -567,7 +522,7 @@
                                                         "y": 0
                                                     },
                                                     "time": 75,
-                                                    "value": -25
+                                                    "value": 32.01210403442383
                                                 },
                                                 {
                                                     "after": {
@@ -1111,7 +1066,7 @@
                 {
                     "__type__": "Bitmap",
                     "data": "",
-                    "filename": "D:/BIRDAI/oiseaux/newBirds/red/red_body.png",
+                    "filename": "D:/BIRDAI/oiseaux/newBirds/green/green_body.png",
                     "format": "png",
                     "height": 512,
                     "name": "",
@@ -1122,7 +1077,7 @@
                 {
                     "__type__": "Bitmap",
                     "data": "",
-                    "filename": "D:/BIRDAI/oiseaux/newBirds/red/red_pattes.png",
+                    "filename": "D:/BIRDAI/oiseaux/newBirds/green/green_pattes.png",
                     "format": "png",
                     "height": 512,
                     "name": "",
@@ -1133,7 +1088,7 @@
                 {
                     "__type__": "Bitmap",
                     "data": "",
-                    "filename": "D:/BIRDAI/oiseaux/newBirds/red/red_wing.png",
+                    "filename": "D:/BIRDAI/oiseaux/newBirds/green/green_wing.png",
                     "format": "png",
                     "height": 512,
                     "name": "",
@@ -1144,7 +1099,7 @@
                 {
                     "__type__": "Bitmap",
                     "data": "",
-                    "filename": "D:/BIRDAI/oiseaux/newBirds/red/red_bec.png",
+                    "filename": "D:/BIRDAI/oiseaux/newBirds/green/green_bec.png",
                     "format": "png",
                     "height": 512,
                     "name": "",
@@ -1155,7 +1110,7 @@
                 {
                     "__type__": "Bitmap",
                     "data": "",
-                    "filename": "D:/BIRDAI/oiseaux/newBirds/red/red_eyes.png",
+                    "filename": "D:/BIRDAI/oiseaux/newBirds/green/green_eyes.png",
                     "format": "png",
                     "height": 512,
                     "name": "",
@@ -1166,7 +1121,7 @@
                 {
                     "__type__": "Bitmap",
                     "data": "",
-                    "filename": "D:/BIRDAI/oiseaux/newBirds/red/red_eyesClosed.png",
+                    "filename": "D:/BIRDAI/oiseaux/newBirds/green/green_eyesClosed.png",
                     "format": "png",
                     "height": 512,
                     "name": "",
