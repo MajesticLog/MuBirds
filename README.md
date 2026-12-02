@@ -51,6 +51,7 @@ npx playwright test
 - **MuScriptor** : Kyutai et Mirelo. [Dépôt](https://github.com/muscriptor/muscriptor), [modèles sur Hugging Face](https://huggingface.co/MuScriptor), [article](https://arxiv.org/abs/2607.08168). Code sous licence MIT, poids sous licence CC BY-NC 4.0.
 - **Oiseaux dessinés** : dessins et animations (Glaxnimate) de l'autrice du projet.
 - **Oiseaux SVG** : créés par l'autrice du projet avec ChatGPT, Gemini et Claude.
+- **Polices** : [Fraunces](https://github.com/undercasetype/Fraunces) et [DM Sans](https://github.com/googlefonts/dm-fonts), sous SIL Open Font License 1.1 (licences dans `web/fonts/`).
 - **Morceaux d'exemple** (60 premières secondes, avec un fondu) : Kevin MacLeod ([incompetech.com](https://incompetech.com)), sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) :
   "Adeste Fideles (Shorter)", "Fuzzball Parade", "Galway", "Island Meet and Greet", "Magic Escape Room", "Verano Sensual".
 

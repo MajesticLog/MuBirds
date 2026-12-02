@@ -4,8 +4,9 @@
 //
 // Un exemple est donné au lecteur exactement comme le résultat d'une analyse
 // (évènement « mubirds:transcription »), avec l'extrait comme morceau original.
+// Rien n'est chargé à l'ouverture : l'écran de repos reste vide.
 
-const exampleSelect = document.getElementById('example');
+const examplesList = document.getElementById('examples-list');
 const creditsEl = document.getElementById('credits');
 let examples = [];
 let loadId = 0;
@@ -16,19 +17,24 @@ async function loadExampleList() {
     examples = (await response.json()).examples;
   } catch (err) {
     console.error(err);
-    exampleSelect.innerHTML = '<option>Indisponible</option>';
+    examplesList.innerHTML = '<p class="small">Les exemples sont indisponibles.</p>';
     return;
   }
-  if (!examples.length) {
-    exampleSelect.innerHTML = '<option>Aucun exemple</option>';
-    return;
+  examplesList.innerHTML = '';
+  for (const example of examples) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.dataset.id = example.id;
+    chip.textContent = example.title;
+    chip.addEventListener('click', () => {
+      closeBubbles();
+      for (const c of examplesList.children) c.setAttribute('aria-current', String(c === chip));
+      loadExample(example);
+    });
+    examplesList.appendChild(chip);
   }
-  exampleSelect.innerHTML = examples.map((e) => `<option value="${e.id}">${e.title}</option>`).join('');
-  exampleSelect.disabled = false;
   showCredits();
-  // Le premier exemple est chargé d'emblée : les oiseaux sont déjà là,
-  // le son attend le clic sur « Écouter ».
-  loadExample(examples[0]);
 }
 
 // Crédits demandés par la licence CC BY 4.0, dans l'« À propos ».
@@ -41,9 +47,9 @@ async function loadExample(example) {
   const myLoad = ++loadId;
   try {
     // Les résultats des deux tailles ; une taille pas encore préparée est sautée.
-    const results = (await Promise.all(Object.entries(example.results).map(async ([size, url]) => {
+    const results = (await Promise.all(Object.values(example.results).map(async (url) => {
       const response = await fetch(url);
-      return response.ok ? [size, await response.json()] : null;
+      return response.ok ? response.json() : null;
     }))).filter(Boolean);
     if (!results.length) throw new Error('aucun résultat préparé');
     const audio = await fetch(example.audio);
@@ -51,21 +57,14 @@ async function loadExample(example) {
     const file = new File([await audio.blob()], `${example.id}.mp3`, { type: 'audio/mpeg' });
     if (myLoad !== loadId) return; // un autre exemple a été choisi entre-temps
 
-    // small en dernier : c'est lui qui s'affiche d'abord.
-    results.sort(([a], [b]) => (a === 'small' ? 1 : b === 'small' ? -1 : 0));
-    for (const [, result] of results) {
+    for (const result of results) {
       result.title = result.title || example.title;
       window.dispatchEvent(new CustomEvent('mubirds:transcription', { detail: { result, file } }));
     }
   } catch (err) {
     console.warn(`Exemple ${example.id} : ${err.message}`);
-    if (myLoad === loadId) showStatus(`Cet exemple n'est pas encore prêt.`);
+    if (myLoad === loadId) showStatus("Cet exemple n'est pas encore prêt.", { error: true });
   }
 }
-
-exampleSelect.addEventListener('change', () => {
-  const example = examples.find((e) => e.id === exampleSelect.value);
-  if (example) loadExample(example);
-});
 
 loadExampleList();

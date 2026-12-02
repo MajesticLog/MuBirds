@@ -9,64 +9,101 @@
   <link rel="stylesheet" href="birds/branch.css">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <header class="top">
-    <h1>MuBirds</h1>
-    <p class="tagline">Chaque instrument du morceau devient un oiseau qui siffle sa partie.</p>
-    <button id="about-open" class="link" type="button" aria-haspopup="dialog">À propos</button>
-  </header>
+<body class="s-repos">
+  <!-- Fond : taches de couleur floues qui dérivent lentement (voir style.css) -->
+  <div class="blob b1" aria-hidden="true"></div>
+  <div class="blob b2" aria-hidden="true"></div>
+  <div class="blob b3" aria-hidden="true"></div>
 
-  <!-- Message d'état : réveil du serveur, analyse en cours, erreurs -->
-  <p id="status" class="status" role="status" aria-live="polite"></p>
+  <button id="about-open" class="about" type="button" aria-haspopup="dialog" aria-label="À propos" data-tip="À propos">?</button>
+
+  <!-- Petite bulle d'état : n'apparaît que quand il y a quelque chose à dire -->
+  <p id="status" class="toast" role="status" aria-live="polite" hidden></p>
 
   <main>
-    <!-- Zone principale : un oiseau par instrument sur la branche, et sous
-         chaque oiseau sa partition (voir player.js) -->
-    <section id="stage" class="stage" aria-label="Les oiseaux">
-      <p id="stage-empty" class="placeholder">Les oiseaux arriveront après l'analyse d'un morceau.</p>
-      <div id="branch" class="branch" hidden></div>
-      <div id="scores" class="scores" hidden></div>
-    </section>
-    <p id="player-info" class="small center"></p>
+    <header>
+      <h1>MuBirds</h1>
+      <p class="tag">Chaque instrument devient un oiseau qui siffle sa partie</p>
+    </header>
 
-    <section id="player" class="controls" aria-label="Lecture">
-      <label class="field">Morceau d'exemple
-        <select id="example" disabled>
-          <option>Chargement…</option>
-        </select>
-      </label>
-      <!-- Provisoire : résultat small ou medium, pour comparer -->
-      <span id="results" class="choice" aria-label="Résultat à écouter"></span>
-      <fieldset id="kind" class="segmented">
-        <legend class="small">Oiseaux</legend>
-        <label><input type="radio" name="kind" value="lottie" checked><span>Dessinés</span></label>
-        <label><input type="radio" name="kind" value="svg"><span>SVG</span></label>
-      </fieldset>
-      <label class="check"><input id="with-original" type="checkbox" disabled> avec l'original</label>
-      <button id="listen" type="button" class="primary" disabled>Écouter</button>
-      <audio id="original" preload="auto"></audio>
+    <section class="center" aria-label="Les oiseaux">
+      <!-- Pendant l'analyse : un œuf qui se dandine, des notes qui s'envolent,
+           un point par morceau de 5 secondes (voir app.js) -->
+      <div id="analysis" class="scene analysis">
+        <div class="egg-wrap">
+          <svg class="egg" viewBox="0 0 120 150" aria-hidden="true">
+            <path d="M60 6 C92 6 114 62 114 96 C114 128 90 146 60 146 C30 146 6 128 6 96 C6 62 28 6 60 6 Z" fill="#fffaf2" stroke="#3b47b8" stroke-width="4" />
+            <circle cx="40" cy="70" r="7" fill="#fed57d" /><circle cx="78" cy="100" r="9" fill="#9aa6e3" opacity="0.7" /><circle cx="72" cy="48" r="5" fill="#fdd0d0" />
+            <path class="crack" d="M22 92 L36 82 L46 96 L58 84 L70 98 L84 86 L98 96" stroke="#3b47b8" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="note-float n1" aria-hidden="true">♪</span>
+          <span class="note-float n2" aria-hidden="true">♫</span>
+          <span class="note-float n3" aria-hidden="true">♪</span>
+        </div>
+        <p id="analysis-text" class="analysis-text">Les oiseaux écoutent ton morceau…</p>
+        <p id="analysis-detail" class="small"></p>
+        <div id="analysis-dots" class="dots" aria-hidden="true"></div>
+      </div>
+
+      <!-- Un oiseau par instrument, sa partition dessous (voir player.js) -->
+      <div id="scene-birds" class="scene birds">
+        <div id="perches" class="perches"></div>
+        <div id="scores" class="scores"></div>
+        <p id="player-info" class="meta"></p>
+        <div class="play-row">
+          <button id="listen" class="play" type="button" aria-label="Écouter" disabled>
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5 L19.5 12 L7 19.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" /></svg>
+            <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="3" fill="currentColor" /></svg>
+          </button>
+          <button id="with-original" class="mini" type="button" aria-pressed="false" disabled
+            aria-label="Écouter aussi le morceau original" data-tip="Avec le morceau original">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 17 V15 M11 21 V11 M16 25 V7 M21 20 V12 M26 18 V14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" /></svg>
+          </button>
+          <audio id="original" preload="auto"></audio>
+        </div>
+      </div>
     </section>
 
-    <!-- Envoi d'un morceau -->
-    <form id="upload" class="upload" aria-labelledby="upload-title">
-      <h2 id="upload-title">Ou envoie ton morceau</h2>
-      <p class="small">60 secondes analysées au maximum (le début du morceau), 10 Mo au maximum.
-        Le fichier est supprimé après l'analyse.</p>
-      <input id="file" name="file" type="file" accept="audio/*" required>
-      <!-- Provisoire : choisir la taille du modèle, pour comparer -->
-      <fieldset class="choice" id="model-choice">
-        <legend class="small">Modèle</legend>
-        <label><input type="radio" name="model" value="small" checked> small <span class="small" data-state="small"></span></label>
-        <label><input type="radio" name="model" value="medium"> medium <span class="small" data-state="medium"></span></label>
-        <span class="small">medium : environ deux fois plus lent.</span>
-      </fieldset>
-      <label class="check">
-        <input id="rights" name="rights" type="checkbox" value="oui" required>
-        Je détiens les droits sur ce morceau.
-      </label>
-      <button id="send" type="submit">Analyser</button>
-    </form>
+    <!-- Les 4 boutons -->
+    <nav class="dock" aria-label="Commandes">
+      <button id="open-examples" class="ib music" type="button" aria-haspopup="true" aria-expanded="false"
+        aria-label="Morceaux d'exemple" data-tip="Morceaux d'exemple">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 6 L26 3 V21" stroke="currentColor" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round" /><path d="M12 6 V24" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" /><ellipse cx="8.5" cy="24.5" rx="4.8" ry="3.8" fill="currentColor" /><ellipse cx="22.5" cy="21.5" rx="4.8" ry="3.8" fill="currentColor" /></svg>
+      </button>
+      <button id="open-upload" class="ib upload" type="button" aria-haspopup="true" aria-expanded="false"
+        aria-label="Envoyer ton morceau" data-tip="Ton morceau">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5" fill="currentColor" opacity="0.18" /><path d="M16 22 V9 M10 14.5 L16 8.5 L22 14.5" stroke="currentColor" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
+      <button id="kind-btn" class="ib bird" type="button" data-kind="lottie"
+        aria-label="Style d'oiseaux : dessinés" data-tip="Oiseaux dessinés">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 18 C5 11 10 7 16 7 C20 7 22 9 23 11 L28 12 L23.5 14.5 C24 21 19 26 13 26 C8 26 5 23 5 18 Z" fill="currentColor" /><circle cx="19" cy="11.5" r="1.6" fill="#eef6c8" /><path d="M9 17 C11 21 15 21 17 18" stroke="#eef6c8" stroke-width="2" fill="none" stroke-linecap="round" /></svg>
+      </button>
+      <button id="model-btn" class="ib robot" type="button" data-size="small"
+        aria-label="Modèle : small" data-tip="Modèle small : rapide">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 V8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /><circle cx="16" cy="4" r="2.4" fill="currentColor" /><rect x="6" y="9" width="20" height="16" rx="6" fill="currentColor" /><circle cx="12" cy="16.5" r="2.4" fill="#fdd0d0" /><circle cx="20" cy="16.5" r="2.4" fill="#fdd0d0" /><path d="M12.5 21 H19.5" stroke="#fdd0d0" stroke-width="2" stroke-linecap="round" /><path d="M3.5 15 V19 M28.5 15 V19" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
+        <span class="badge" aria-hidden="true">S</span>
+      </button>
+    </nav>
   </main>
+
+  <!-- Bulle « morceaux d'exemple » (remplie par examples.js) -->
+  <div id="examples-bubble" class="bubble" hidden>
+    <h2>Choisis un morceau</h2>
+    <div id="examples-list" class="chips"></div>
+  </div>
+
+  <!-- Bulle « ton morceau » -->
+  <form id="upload" class="bubble" hidden>
+    <h2>Ton morceau</h2>
+    <label class="drop" id="drop">
+      <input id="file" name="file" type="file" accept="audio/*" class="visually-hidden">
+      <b id="drop-text">Dépose un fichier audio</b> <span id="drop-hint">ou touche pour choisir</span>
+      <small>le début, 60 secondes au plus · 10 Mo · supprimé après l'analyse</small>
+    </label>
+    <label class="switch"><input id="rights" name="rights" type="checkbox" value="oui"> Je détiens les droits sur ce morceau</label>
+    <p id="upload-note" class="small"></p>
+    <button id="send" class="go" type="submit">Faire écouter aux oiseaux</button>
+  </form>
 
   <!-- Panneau « À propos » -->
   <dialog id="about" aria-labelledby="about-title">
@@ -80,20 +117,21 @@
       <a href="https://huggingface.co/MuScriptor/muscriptor-small" target="_blank" rel="noopener">small</a> et
       <a href="https://huggingface.co/MuScriptor/muscriptor-medium" target="_blank" rel="noopener">medium</a>
       (<a href="https://arxiv.org/abs/2607.08168" target="_blank" rel="noopener">article</a>).</p>
-    <p>MuScriptor produit des notes, pas des pistes audio séparées : les oiseaux et le piano rejouent
-      ces notes. Le morceau original n'est jamais modifié.</p>
+    <p>MuScriptor produit des notes, pas des pistes audio séparées : les oiseaux rejouent ces notes.
+      Le morceau original n'est jamais modifié.</p>
     <h3>Limites</h3>
-    <p>Le modèle peut oublier des notes, en ajouter ou se tromper d'instrument. Pour en juger, compare
-      le morceau original, les oiseaux et la version piano.</p>
+    <p>Le modèle peut oublier des notes, en ajouter ou se tromper d'instrument. Pour en juger, écoute
+      les oiseaux avec le morceau original, et regarde leurs partitions.</p>
     <h3>Licences</h3>
     <ul>
       <li>Code de MuBirds : MIT.</li>
       <li>Code de MuScriptor : MIT. Poids du modèle : CC BY-NC 4.0 (pas d'usage commercial).</li>
+      <li>Polices Fraunces et DM Sans : SIL Open Font License 1.1.</li>
     </ul>
     <h3>Morceaux d'exemple</h3>
     <p>Les 60 premières secondes de morceaux de Kevin MacLeod, analysées à l'avance par MuScriptor.</p>
     <ul id="credits"></ul>
-    <form method="dialog"><button type="submit">Fermer</button></form>
+    <form method="dialog"><button type="submit" class="go">Fermer</button></form>
   </dialog>
 
   <script src="birds/fix-export.js"></script>
@@ -101,16 +139,13 @@
   <script src="birds/svg-birds-data.js"></script>
   <script src="birds/svg-bird.js"></script>
   <script src="birds/branch.js"></script>
-  <script src="birds/branch-art.js"></script>
   <script src="sounds.js"></script>
   <script src="score.js"></script>
   <script src="app.js"></script>
   <script src="player.js"></script>
   <script src="examples.js"></script>
-  <!-- lottie-web : lit les oiseaux dessinés (Glaxnimate). Sans bloquer la page. -->
+  <!-- lottie-web (oiseaux dessinés) et Tone.js (le son) : chargés sans bloquer la page -->
   <script src="https://cdn.jsdelivr.net/npm/lottie-web@5.13.0/build/player/lottie.min.js" defer></script>
-  <!-- Tone.js : le son. Chargé en dernier et sans bloquer la page : l'état du
-       serveur s'affiche même si le CDN est lent ; le son n'en a besoin qu'au clic. -->
   <script src="https://cdn.jsdelivr.net/npm/tone@15.1.22/build/Tone.js" defer></script>
 </body>
 </html>

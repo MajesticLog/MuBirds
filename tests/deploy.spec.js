@@ -14,9 +14,11 @@ test('Space en ligne : la page s’affiche et parle au serveur, sans erreur', as
 
   await page.goto(`${URL}/`);
   await expect(page).toHaveTitle(/MuBirds/);
-  // Le message vient de /api/health : la page a bien joint le serveur.
-  await expect(page.locator('#status')).toHaveText(/pas encore disponible|se réveille|^$/, { timeout: 30000 });
-  await expect(page.locator('#status')).not.toHaveText(/ne répond pas/);
+  // L'état du serveur (venu de /api/health) s'affiche dans la bulle « ton morceau ».
+  await page.locator('#open-upload').click();
+  await page.waitForTimeout(3000);
+  await expect(page.locator('#upload-note')).toHaveText(/pas encore disponible|se réveille|^$/, { timeout: 30000 });
+  await expect(page.locator('#upload-note')).not.toHaveText(/ne répond pas/);
 
   const health = await (await page.request.get(`${URL}/api/health`)).json();
   expect(health.status).toBe('ok');

@@ -48,14 +48,26 @@ async function expectUploadsEmpty() {
   await expect.poll(uploadsLeft, { timeout: 15000 }).toEqual([]);
 }
 
-test('page servie par FastAPI : titre, état du serveur, à propos, sans erreur', async ({ page }) => {
+test('page servie par FastAPI : écran de repos, état du serveur, à propos, sans erreur', async ({ page }) => {
   const errors = await openKit(page);
   await expect(page).toHaveTitle(/MuBirds/);
+  // Au repos : le titre et les 4 boutons ; ni oiseaux, ni bulle, ni message.
+  await expect(page.locator('h1')).toHaveText('MuBirds');
+  await expect(page.locator('.dock .ib')).toHaveCount(4);
+  await expect(page.locator('#scene-birds')).toBeHidden();
+  await expect(page.locator('#analysis')).toBeHidden();
+  await expect(page.locator('.bubble')).toHaveCount(2);
+  for (const bubble of await page.locator('.bubble').all()) await expect(bubble).toBeHidden();
+  await expect(page.locator('#status')).toBeHidden();
+  // L'état du serveur s'affiche dans la bulle « ton morceau ».
   // 15 s : sous la charge des 4 navigateurs de test, /api/health a déjà mis plus de 5 s.
-  await expect(page.locator('#status')).toHaveText("L'analyse de morceaux n'est pas encore disponible. Les exemples arrivent bientôt.", { timeout: 15000 });
+  await page.locator('#open-upload').click();
+  await expect(page.locator('#upload')).toBeVisible();
+  await expect(page.locator('#upload-note')).toHaveText("L'analyse de morceaux n'est pas encore disponible. Les exemples arrivent bientôt.", { timeout: 15000 });
   await page.locator('#about-open').click();
   await expect(page.locator('#about')).toBeVisible();
-  await expect(page.locator('#about')).toContainText("pas une démo officielle");
+  await expect(page.locator('#upload')).toBeHidden();
+  await expect(page.locator('#about')).toContainText('pas une démo officielle');
   await page.locator('#about button[type=submit]').click();
   await expect(page.locator('#about')).toBeHidden();
   // La branche de test reste accessible sur le même serveur.
@@ -64,18 +76,47 @@ test('page servie par FastAPI : titre, état du serveur, à propos, sans erreur'
   expect(errors).toEqual([]);
 });
 
-test('envoi depuis la page : refusé sans la case des droits, puis message clair du serveur', async ({ page }) => {
+test('les bulles : une seule ouverte à la fois ; l’oiseau et le robot les ferment', async ({ page }) => {
   const errors = await openKit(page);
+  await page.locator('#open-examples').click();
+  await expect(page.locator('#examples-bubble')).toBeVisible();
+  await expect(page.locator('#open-examples')).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('#open-upload').click();
+  await expect(page.locator('#examples-bubble')).toBeHidden();
+  await expect(page.locator('#upload')).toBeVisible();
+  await page.locator('#kind-btn').click();
+  await expect(page.locator('#upload')).toBeHidden();
+  await expect(page.locator('#kind-btn')).toHaveAttribute('data-kind', 'svg');
+  await page.locator('#open-examples').click();
+  await page.locator('#model-btn').click();
+  await expect(page.locator('#examples-bubble')).toBeHidden();
+  await expect(page.locator('#model-btn')).toHaveAttribute('data-size', 'medium');
+  await expect(page.locator('#model-btn .badge')).toHaveText('M');
+  // Échap referme aussi.
+  await page.locator('#open-upload').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#upload')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('envoi depuis la page : refusé sans les droits, puis l’œuf, puis message clair du serveur', async ({ page }) => {
+  const errors = await openKit(page);
+  await page.locator('#open-upload').click();
   await page.locator('#file').setInputFiles({ name: 'silence.wav', mimeType: 'audio/wav', buffer: silenceWav(2) });
+  await expect(page.locator('#drop-text')).toHaveText('silence.wav');
   await page.locator('#send').click();
-  // La case est « required » : le navigateur bloque l'envoi.
-  expect(await page.locator('#rights').evaluate((el) => el.validity.valueMissing)).toBe(true);
+  await expect(page.locator('#status')).toHaveText(/droits/);
+  await expect(page.locator('#status')).toHaveClass(/error/);
 
   await page.locator('#rights').check();
   await page.locator('#send').click();
+  // La bulle se ferme ; l'œuf apparaît le temps que le serveur réponde.
+  await expect(page.locator('#upload')).toBeHidden();
   // « occupé » si le test « file pleine » remplit la file au même moment : message clair lui aussi.
   await expect(page.locator('#status')).toHaveText(/pas disponible sur ce serveur|occupé/, { timeout: 15000 });
   await expect(page.locator('#status')).toHaveClass(/error/);
+  // Après l'erreur, retour à l'écran de repos.
+  await expect(page.locator('#analysis')).toBeHidden();
   expect(errors).toEqual([]);
 });
 

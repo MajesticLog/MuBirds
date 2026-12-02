@@ -1,35 +1,37 @@
-// Lecteur : un oiseau par instrument sur la branche, sa partition dessous,
-// les notes rejouées avec des sons provisoires (sounds.js) en attendant le
-// sifflement. Les oiseaux dansent sur les temps trouvés par MuScriptor.
+// Lecteur : un oiseau par instrument, sa partition dessous, les notes rejouées
+// avec des sons provisoires (sounds.js) en attendant le sifflement.
+// Les oiseaux dansent sur les temps trouvés par MuScriptor, seulement quand
+// leur partition a des notes : un oiseau qui ne joue pas revient au repos,
+// puis reprend la danse quand sa partition reprend.
 // Clic sur un oiseau (ou sa partition) : il se tait, ou rejoue.
 //
 // Il reçoit les résultats par l'évènement « mubirds:transcription » (voir
-// app.js) et garde le dernier résultat de chaque taille de modèle, pour
-// pouvoir comparer small et medium sur le même morceau.
+// app.js et examples.js) et garde le résultat de chaque taille de modèle pour
+// le même morceau : le bouton robot passe de l'un à l'autre.
 
 const MAX_BIRDS = 7; // au-delà : les instruments qui ont le plus de notes
 
-const stageEmpty = document.getElementById('stage-empty');
-const branchEl = document.getElementById('branch');
+const perchesEl = document.getElementById('perches');
 const scoresEl = document.getElementById('scores');
 const infoEl = document.getElementById('player-info');
-const resultsEl = document.getElementById('results');
 const listenBtn = document.getElementById('listen');
 const withOriginal = document.getElementById('with-original');
 const originalEl = document.getElementById('original');
 
-const results = {}; // { 'muscriptor-small': résultat, 'muscriptor-medium': résultat }
-let currentFile = null; // le morceau envoyé (reste dans le navigateur)
+const results = {}; // { small: résultat, medium: résultat }
+let currentFile = null; // le morceau original (reste dans le navigateur)
 let current = null; // résultat affiché
 // Les pistes affichées, et pour chacune : muette ou non, son (pendant la
-// lecture) et oiseau. Le son ne dépend pas de l'oiseau : changer de sorte
-// d'oiseaux pendant la lecture ne coupe pas la musique.
-let tracks = []; // { track, muted, sound, part }
+// lecture). Le son ne dépend pas de l'oiseau : changer de style d'oiseaux
+// pendant la lecture ne coupe pas la musique.
+let tracks = []; // { track, muted, sound, part, spans }
 let birds = []; // dessin de chaque piste, même ordre : { perch, canvas, score }
 let playing = false;
 let scheduled = []; // évènements programmés sur l'horloge Tone (temps, fin)
-let buildId = 0; // pour ignorer une branche devenue obsolète
+let buildId = 0; // pour ignorer des oiseaux devenus obsolètes
 let frame = null;
+
+function sizeOf(result) { return result.model.replace('muscriptor-', ''); }
 
 // --- Réception des résultats -------------------------------------------------
 
@@ -42,41 +44,39 @@ window.addEventListener('mubirds:transcription', (event) => {
     if (originalEl.src) URL.revokeObjectURL(originalEl.src);
     originalEl.src = URL.createObjectURL(file);
   }
-  results[result.model] = result;
+  results[sizeOf(result)] = result;
   withOriginal.disabled = !currentFile;
-  renderResultChoice(result.model);
-  show(result.model);
+  // On montre le résultat de la taille choisie avec le robot s'il existe.
+  show(results[selectedSize()] ? selectedSize() : sizeOf(result));
 });
 
-function renderResultChoice(selected) {
-  resultsEl.innerHTML = '';
-  for (const key of Object.keys(results).sort().reverse()) { // small avant medium
-    const label = document.createElement('label');
-    label.innerHTML = `<input type="radio" name="result" value="${key}"${key === selected ? ' checked' : ''}> ${key.replace('muscriptor-', '')}`;
-    label.querySelector('input').addEventListener('change', () => show(key));
-    resultsEl.appendChild(label);
+// Le robot change de taille : si ce morceau a un résultat pour elle, on y passe.
+window.addEventListener('mubirds:size', (event) => {
+  if (results[event.detail] && current !== results[event.detail]) {
+    show(event.detail);
+    showStatus(`Résultat de muscriptor-${event.detail}`);
   }
-}
+});
 
 // --- Affichage d'un résultat -------------------------------------------------
 
-function show(key) {
+function show(size) {
   if (playing) stop();
-  current = results[key];
-  tracks = shownTracks(current).map((track) => ({ track, muted: false, sound: null, part: null }));
+  current = results[size];
+  tracks = shownTracks(current).map((track) => ({ track, muted: false, sound: null, part: null, spans: noteSpans(track) }));
   const r = current;
-  const total = r.tracks.reduce((sum, t) => sum + t.notes.length, 0);
-  const tempo = r.bpm ? `${Math.round(r.bpm)} BPM${r.steady === false ? ' (irrégulier)' : ''}` : 'tempo non trouvé';
-  const timing = r.timing ? ` · analyse ${Math.round(r.timing.beats_seconds + r.timing.notes_seconds)} s` : '';
+  const tempo = r.bpm ? `${Math.round(r.bpm)} BPM` : 'tempo non trouvé';
   const hidden = Math.max(0, r.tracks.length - MAX_BIRDS);
-  const more = hidden ? ` · + ${hidden} instrument${hidden > 1 ? 's' : ''} non affiché${hidden > 1 ? 's' : ''}` : '';
+  const more = hidden ? ` (+ ${hidden} non affiché${hidden > 1 ? 's' : ''})` : '';
+  const n = r.tracks.length;
   const title = r.title ? `${r.title} · ` : '';
-  infoEl.textContent = `${title}${r.model} · ${r.duration} s · ${tempo} · ${r.tracks.length} instrument(s), ${total} notes${timing}${more}`;
+  infoEl.textContent = `${title}${sizeOf(r)} · ${tempo} · ${n} instrument${n > 1 ? 's' : ''}${more}`;
+  setScene('birds');
   buildBirds();
 }
 
 function selectedKind() {
-  return document.querySelector('input[name="kind"]:checked').value;
+  return document.getElementById('kind-btn').dataset.kind;
 }
 
 // Les pistes qui deviennent des oiseaux : au plus 7, celles qui ont le plus
@@ -86,15 +86,31 @@ function shownTracks(r) {
   return r.tracks.filter((t) => kept.includes(t));
 }
 
+// Moments où une piste joue : [début, fin] de chaque note, triés par début.
+// Une frappe de batterie (sans durée) compte pour 0,15 s.
+function noteSpans(track) {
+  return track.notes.map((n) => [n.start, n.start + Math.max(n.duration, 0.15)]).sort((a, b) => a[0] - b[0]);
+}
+
+// La piste joue-t-elle entre from et to ? (recherche dans les notes triées)
+function playsBetween(spans, from, to) {
+  let lo = 0;
+  let hi = spans.length;
+  while (lo < hi) { // première note qui commence après « to »
+    const mid = (lo + hi) >> 1;
+    if (spans[mid][0] < to) lo = mid + 1; else hi = mid;
+  }
+  // Les notes longues : on regarde quelques notes avant.
+  for (let i = lo - 1; i >= 0 && i >= lo - 40; i--) if (spans[i][1] > from) return true;
+  return false;
+}
+
 // Crée les oiseaux et leurs partitions pour les pistes affichées. Ne touche
 // pas au son : peut être appelé pendant la lecture.
 async function buildBirds() {
   const myBuild = ++buildId;
   clearBirds();
   if (!playing) listenBtn.disabled = true;
-  stageEmpty.hidden = true;
-  branchEl.hidden = false;
-  scoresEl.hidden = false;
   if (!tracks.length) {
     infoEl.textContent += ' · aucune note trouvée';
     return;
@@ -102,6 +118,7 @@ async function buildBirds() {
 
   const kind = selectedKind();
   if (kind === 'lottie') await waitFor(() => window.lottie); // lottie-web se charge sans bloquer la page
+  if (myBuild !== buildId) return;
   const names = tracks.map((t) => t.track.instrument);
   // Les oiseaux viennent au hasard, quel que soit l'instrument.
   const specs = kind === 'lottie' ? lottieSpecs(names) : svgSpecs(names.length, { names, random: true });
@@ -109,10 +126,10 @@ async function buildBirds() {
 
   let perches;
   try {
-    perches = await createPerches(branchEl, specs, { isCurrent: () => myBuild === buildId });
+    perches = await createPerches(perchesEl, specs, { isCurrent: () => myBuild === buildId });
   } catch (err) {
     console.error(err);
-    infoEl.textContent = 'Impossible de charger les oiseaux.';
+    showStatus('Impossible de charger les oiseaux.', { error: true });
     return;
   }
   if (myBuild !== buildId) return;
@@ -122,6 +139,7 @@ async function buildBirds() {
     const perch = perches[i];
     const canvas = document.createElement('canvas');
     canvas.title = t.track.instrument;
+    canvas.style.setProperty('--bird-color', perch.spec.color);
     scoresEl.appendChild(canvas);
     const bird = { perch, canvas, score: createScore(canvas, t.track, perch.spec.color) };
     const toggle = () => toggleMute(i);
@@ -137,7 +155,7 @@ async function buildBirds() {
 function clearBirds() {
   for (const b of birds) if (b.perch.bird) b.perch.bird.destroy();
   birds = [];
-  branchEl.innerHTML = '';
+  perchesEl.innerHTML = '';
   scoresEl.innerHTML = '';
 }
 
@@ -183,11 +201,11 @@ function animate() {
 
 async function play() {
   if (!window.AudioContext && !window.webkitAudioContext) {
-    infoEl.textContent = "Le son n'est pas disponible dans ce navigateur.";
+    showStatus("Le son n'est pas disponible dans ce navigateur.", { error: true });
     return;
   }
   if (!window.Tone) {
-    infoEl.textContent = 'Le son se charge encore. Réessaie dans un instant.';
+    showStatus('Le son se charge encore. Réessaie dans un instant.');
     return;
   }
   // Dans le clic : sur iPhone, le son n'est autorisé qu'après un geste.
@@ -205,32 +223,38 @@ async function play() {
     t.part.start(0);
   }
 
-  // La danse : à chaque temps trouvé par MuScriptor, les oiseaux actifs
-  // dansent un temps, à la vitesse du temps en cours (écart avec le suivant).
+  // La danse : à chaque temps trouvé par MuScriptor, les oiseaux qui jouent
+  // pendant ce temps dansent un temps, à la vitesse du temps en cours.
   const beats = current.beats || [];
   beats.forEach((at, i) => {
     const next = beats[i + 1] ?? (i > 0 ? at + (at - beats[i - 1]) : at + 0.5);
     const bpm = 60 / Math.max(0.2, next - at);
     scheduled.push(transport.schedule((time) => {
-      Tone.getDraw().schedule(() => onBeat(bpm), time);
+      Tone.getDraw().schedule(() => onBeat(bpm, at, next), time);
     }, at));
   });
   scheduled.push(transport.scheduleOnce((time) => Tone.getDraw().schedule(stop, time), current.duration + 0.5));
 
   transport.start();
-  if (withOriginal.checked && currentFile) {
+  if (withOriginal.getAttribute('aria-pressed') === 'true' && currentFile) {
     originalEl.currentTime = 0;
     originalEl.play();
   }
   playing = true;
-  listenBtn.textContent = 'Arrêter';
+  listenBtn.classList.add('playing');
+  listenBtn.setAttribute('aria-label', 'Arrêter');
   animate();
 }
 
-function onBeat(bpm) {
+function onBeat(bpm, from, to) {
   if (!playing) return;
   window.mubirdsPlayer.beatCount += 1;
-  birds.forEach((b, i) => { if (!tracks[i].muted && b.perch.bird) b.perch.bird.beat(bpm); });
+  birds.forEach((b, i) => {
+    const t = tracks[i];
+    if (!b.perch.bird) return;
+    if (!t.muted && playsBetween(t.spans, from, to)) b.perch.bird.beat(bpm);
+    else b.perch.bird.idle(); // rien à jouer pendant ce temps : retour au repos
+  });
 }
 
 function stop() {
@@ -248,31 +272,29 @@ function stop() {
   for (const b of birds) if (b.perch.bird) b.perch.bird.idle();
   cancelAnimationFrame(frame);
   playing = false;
-  listenBtn.textContent = 'Écouter';
+  listenBtn.classList.remove('playing');
+  listenBtn.setAttribute('aria-label', 'Écouter');
   drawScores(0);
 }
 
 listenBtn.addEventListener('click', () => (playing ? stop() : play()));
-// Le morceau original peut être coupé ou remis pendant la lecture.
-withOriginal.addEventListener('change', () => {
+// Le morceau original peut être ajouté ou retiré pendant la lecture.
+withOriginal.addEventListener('click', () => {
+  const on = withOriginal.getAttribute('aria-pressed') !== 'true';
+  withOriginal.setAttribute('aria-pressed', String(on));
   if (!playing) return;
-  if (withOriginal.checked) {
+  if (on) {
     originalEl.currentTime = Tone.getTransport().seconds;
     originalEl.play();
   } else {
     originalEl.pause();
   }
 });
-// Changer de sorte d'oiseaux : on reconstruit la branche, sans arrêter la
-// musique ; les nouveaux oiseaux dansent dès le temps suivant.
-document.getElementById('kind').addEventListener('change', () => {
-  if (current) buildBirds();
-});
+// Changer de style d'oiseaux : on refait les oiseaux, sans arrêter la musique ;
+// les nouveaux dansent dès le temps suivant.
+window.addEventListener('mubirds:kind', () => { if (current) buildBirds(); });
 // La largeur des partitions suit celle de la fenêtre.
 window.addEventListener('resize', () => { if (!playing) drawScores(0); });
-
-// Le dessin de la branche, refait à chaque changement de largeur.
-attachBranchArt(branchEl);
 
 // Accès pour les tests automatiques (Playwright).
 window.mubirdsPlayer = {
@@ -280,5 +302,6 @@ window.mubirdsPlayer = {
   get birds() { return birds; },
   get current() { return current; },
   isPlaying: () => playing,
+  playsBetween,
   beatCount: 0,
 };

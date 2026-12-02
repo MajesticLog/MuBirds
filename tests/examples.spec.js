@@ -1,4 +1,4 @@
-// Tests des morceaux d'exemple (web/examples.js) : menu, chargement sans
+// Tests des morceaux d'exemple (web/examples.js) : bulle, chargement sans
 // analyse, small et medium, crédits. Utilise les vrais fichiers de
 // web/data/examples (extraits et résultats préparés par tools/make_examples.py).
 const { test, expect } = require('./fixtures');
@@ -14,32 +14,27 @@ async function openPage(page) {
   return errors;
 }
 
-test('le premier exemple est là dès l’ouverture, sans son ; small et medium', async ({ page }) => {
+test('rien n’est chargé à l’ouverture ; un exemple choisi fait arriver les oiseaux, sans son', async ({ page }) => {
   const errors = await openPage(page);
-  await expect(page.locator('#example option')).toHaveText(TITLES);
-  await expect(page.locator('#example')).toBeEnabled();
+  await page.waitForTimeout(500);
+  await expect(page.locator('#scene-birds')).toBeHidden();
+  await page.locator('#open-examples').click();
+  await expect(page.locator('#examples-list .chip')).toHaveText(TITLES);
+  await page.locator('#examples-list .chip', { hasText: 'Galway' }).click();
+  await expect(page.locator('#examples-bubble')).toBeHidden();
   await expect(page.locator('#listen')).toBeEnabled({ timeout: 20000 });
-  await expect(page.locator('#stage-empty')).toBeHidden();
-  await expect(page.locator('#player-info')).toContainText('Adeste Fideles (Shorter) · muscriptor-small · 60 s');
-  await expect(page.locator('#results input')).toHaveCount(2);
-  await expect(page.locator('#results input[value="muscriptor-small"]')).toBeChecked();
-  const perches = await page.locator('#branch .perch').count();
+  await expect(page.locator('#player-info')).toContainText('Galway · small · 110 BPM');
+  const perches = await page.locator('#perches .perch').count();
   expect(perches).toBeGreaterThanOrEqual(1);
   await expect(page.locator('#scores canvas')).toHaveCount(perches);
   await expect(page.locator('#with-original')).toBeEnabled();
-  expect(await page.locator('#original').getAttribute('src')).toMatch(/^blob:/);
   expect(await page.evaluate(() => window.mubirdsPlayer.isPlaying())).toBe(false);
-  expect(errors).toEqual([]);
-});
-
-test('choisir un autre exemple, puis passer à medium', async ({ page }) => {
-  const errors = await openPage(page);
-  await expect(page.locator('#listen')).toBeEnabled({ timeout: 20000 });
-  await page.locator('#example').selectOption({ label: 'Galway' });
-  await expect(page.locator('#player-info')).toContainText('Galway · muscriptor-small', { timeout: 20000 });
-  await page.locator('#results input[value="muscriptor-medium"]').check();
-  await expect(page.locator('#player-info')).toContainText('Galway · muscriptor-medium');
-  await expect(page.locator('#listen')).toBeEnabled({ timeout: 20000 });
+  // Le robot passe au résultat medium du même exemple.
+  await page.locator('#model-btn').click();
+  await expect(page.locator('#player-info')).toContainText('Galway · medium');
+  // L'exemple choisi est marqué dans la bulle.
+  await page.locator('#open-examples').click();
+  await expect(page.locator('#examples-list .chip[aria-current="true"]')).toHaveText('Galway');
   expect(errors).toEqual([]);
 });
 

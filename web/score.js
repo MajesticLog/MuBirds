@@ -48,7 +48,7 @@ function createScore(canvas, track, color) {
 
     // Le curseur : le moment joué.
     ctx.globalAlpha = 0.5;
-    ctx.fillStyle = '#252220';
+    ctx.fillStyle = '#3b47b8';
     ctx.fillRect(Math.round(w / 2), 0, Math.max(1, ratio), h);
     ctx.globalAlpha = 1;
   }
