@@ -73,7 +73,8 @@ test('envoi depuis la page : refusé sans la case des droits, puis message clair
 
   await page.locator('#rights').check();
   await page.locator('#send').click();
-  await expect(page.locator('#status')).toHaveText(/pas disponible sur ce serveur/, { timeout: 15000 });
+  // « occupé » si le test « file pleine » remplit la file au même moment : message clair lui aussi.
+  await expect(page.locator('#status')).toHaveText(/pas disponible sur ce serveur|occupé/, { timeout: 15000 });
   await expect(page.locator('#status')).toHaveClass(/error/);
   expect(errors).toEqual([]);
 });

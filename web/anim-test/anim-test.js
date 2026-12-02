@@ -169,4 +169,5 @@ window.birdTest = {
   isPlaying: () => playing,
 };
 
+attachBranchArt(branchEl);
 buildBranch();

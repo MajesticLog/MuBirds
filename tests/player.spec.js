@@ -22,6 +22,8 @@ async function openPage(page) {
   const errors = [];
   page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
   page.on('pageerror', (err) => errors.push(err.message));
+  // Pas d'exemple chargé d'emblée : ces tests donnent leurs propres résultats.
+  await page.route('**/data/examples.json', (route) => route.fulfill({ json: { examples: [] } }));
   await page.goto(`${BASE}/`);
   await expect(page.locator('#stage-empty')).toBeVisible();
   await expect(page.locator('#listen')).toBeDisabled();
@@ -70,7 +72,7 @@ test('au-delà de 7 instruments : les 7 qui ont le plus de notes', async ({ page
   await sendResults(page, fakeResult('small', names.map((n, i) => track(n, i + 1))));
   await expect(page.locator('#branch .perch')).toHaveCount(7);
   await expect(page.locator('#listen')).toBeEnabled({ timeout: 15000 });
-  const shown = await page.evaluate(() => window.mubirdsPlayer.birds.map((b) => b.track.instrument));
+  const shown = await page.evaluate(() => window.mubirdsPlayer.tracks.map((t) => t.track.instrument));
   expect(shown).toEqual(names.slice(2)); // flûtes (1 note) et violon (2) laissés de côté
   await expect(page.locator('#player-info')).toContainText('+ 2 instruments non affichés');
   expect(errors).toEqual([]);
@@ -103,7 +105,7 @@ test('lecture : les oiseaux dansent sur les temps, un clic fait taire un oiseau,
   await expect(page.locator('#branch .perch').nth(1)).toHaveClass(/muted/);
   await page.locator('#listen').click();
   await expect(page.locator('#listen')).toHaveText('Arrêter');
-  expect(await page.evaluate(() => window.mubirdsPlayer.birds.map((b) => b.part.mute))).toEqual([false, true]);
+  expect(await page.evaluate(() => window.mubirdsPlayer.tracks.map((t) => t.part.mute))).toEqual([false, true]);
 
   // Temps à 0,5 s, 1 s… : le piano danse (segment beat), la batterie reste au repos.
   await expect.poll(() => page.evaluate(() => window.mubirdsPlayer.beatCount), { timeout: 5000 }).toBeGreaterThanOrEqual(2);
@@ -112,7 +114,13 @@ test('lecture : les oiseaux dansent sur les temps, un clic fait taire un oiseau,
 
   // Clic sur l'oiseau piano pendant la lecture : il se tait.
   await page.locator('#branch .perch').first().click();
-  expect(await page.evaluate(() => window.mubirdsPlayer.birds[0].part.mute)).toBe(true);
+  expect(await page.evaluate(() => window.mubirdsPlayer.tracks[0].part.mute)).toBe(true);
+  // Changer de sorte d'oiseaux pendant la lecture : la musique continue.
+  await page.locator('input[name="kind"][value="svg"]').check();
+  await expect(page.locator('#branch .perch svg.bird')).toHaveCount(2);
+  expect(await page.evaluate(() => window.mubirdsPlayer.isPlaying())).toBe(true);
+  expect(await page.evaluate(() => window.mubirdsPlayer.tracks.map((t) => !!t.part))).toEqual([true, true]);
+  await expect(page.locator('#branch .perch').first()).toHaveClass(/muted/); // l'oiseau muet le reste
   // Le résultat dure 4 s : le lecteur s'arrête seul.
   await expect(page.locator('#listen')).toHaveText('Écouter', { timeout: 8000 });
   expect(await page.evaluate(() => window.mubirdsPlayer.isPlaying())).toBe(false);

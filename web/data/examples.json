@@ -1,0 +1,106 @@
+{
+  "examples": [
+    {
+      "id": "adeste-fideles",
+      "title": "Adeste Fideles (Shorter)",
+      "artist": "Kevin MacLeod",
+      "audio": "data/examples/adeste-fideles.mp3",
+      "results": {
+        "small": "data/examples/adeste-fideles.small.json",
+        "medium": "data/examples/adeste-fideles.medium.json"
+      },
+      "credit": "\"Adeste Fideles (Shorter)\" Kevin MacLeod (incompetech.com)",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100022",
+      "excerpt": "60 premières secondes, fondu de 2 s",
+      "composer_instruments": "Music Box, Cello, Trumpet",
+      "composer_bpm": 105
+    },
+    {
+      "id": "fuzzball-parade",
+      "title": "Fuzzball Parade",
+      "artist": "Kevin MacLeod",
+      "audio": "data/examples/fuzzball-parade.mp3",
+      "results": {
+        "small": "data/examples/fuzzball-parade.small.json",
+        "medium": "data/examples/fuzzball-parade.medium.json"
+      },
+      "credit": "\"Fuzzball Parade\" Kevin MacLeod (incompetech.com)",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900017",
+      "excerpt": "60 premières secondes, fondu de 2 s",
+      "composer_instruments": "Cello, Violas, Drums",
+      "composer_bpm": 98
+    },
+    {
+      "id": "galway",
+      "title": "Galway",
+      "artist": "Kevin MacLeod",
+      "audio": "data/examples/galway.mp3",
+      "results": {
+        "small": "data/examples/galway.small.json",
+        "medium": "data/examples/galway.medium.json"
+      },
+      "credit": "\"Galway\" Kevin MacLeod (incompetech.com)",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700016",
+      "excerpt": "60 premières secondes, fondu de 2 s",
+      "composer_instruments": "Fiddle, Flute, Bass, Guitar, Drums",
+      "composer_bpm": 110
+    },
+    {
+      "id": "island-meet-and-greet",
+      "title": "Island Meet and Greet",
+      "artist": "Kevin MacLeod",
+      "audio": "data/examples/island-meet-and-greet.mp3",
+      "results": {
+        "small": "data/examples/island-meet-and-greet.small.json",
+        "medium": "data/examples/island-meet-and-greet.medium.json"
+      },
+      "credit": "\"Island Meet and Greet\" Kevin MacLeod (incompetech.com)",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2000004",
+      "excerpt": "60 premières secondes, fondu de 2 s",
+      "composer_instruments": "Steel Drum, Marimba, Ukulele, Bass, Percussion",
+      "composer_bpm": 100
+    },
+    {
+      "id": "magic-escape-room",
+      "title": "Magic Escape Room",
+      "artist": "Kevin MacLeod",
+      "audio": "data/examples/magic-escape-room.mp3",
+      "results": {
+        "small": "data/examples/magic-escape-room.small.json",
+        "medium": "data/examples/magic-escape-room.medium.json"
+      },
+      "credit": "\"Magic Escape Room\" Kevin MacLeod (incompetech.com)",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2200005",
+      "excerpt": "60 premières secondes, fondu de 2 s",
+      "composer_instruments": "Harp, Bassoon, Flutes, Celesta, Percussion, Oboe, Timpani, Cellos, Basses, Xylophone, Glockenspiel, Violins, Violas, French Horns, Trombones, Tuba, Pipe Organ, Clock Tower, Chimes, Church Bell",
+      "composer_bpm": 82
+    },
+    {
+      "id": "verano-sensual",
+      "title": "Verano Sensual",
+      "artist": "Kevin MacLeod",
+      "audio": "data/examples/verano-sensual.mp3",
+      "results": {
+        "small": "data/examples/verano-sensual.small.json",
+        "medium": "data/examples/verano-sensual.medium.json"
+      },
+      "credit": "\"Verano Sensual\" Kevin MacLeod (incompetech.com)",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900020",
+      "excerpt": "60 premières secondes, fondu de 2 s",
+      "composer_instruments": "Piano, Bass, Drums, Percussion",
+      "composer_bpm": 103
+    }
+  ]
+}

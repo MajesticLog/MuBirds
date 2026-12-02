@@ -84,7 +84,6 @@ header h1 { font-size: 18px; margin: 0 8px 0 0; }
   align-items: flex-end;
   margin: 24px 8px 0;
   padding: 0 8px;
-  border-bottom: 6px solid var(--branch);
   border-radius: 3px;
 }
 
@@ -117,3 +116,6 @@ header h1 { font-size: 18px; margin: 0 8px 0 0; }
 }
 
 #status { text-align: center; font-size: 14px; margin: 16px; }
+
+/* Le dessin de la branche suit les marges de la branche. */
+.branch-art-holder { margin: 0 8px; }

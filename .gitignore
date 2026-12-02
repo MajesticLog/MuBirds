@@ -25,3 +25,13 @@ tests/.uploads/
 
 # Copie locale des bibliothèques du CDN pour les tests
 tests/.cache/
+
+# Dossier de travail des morceaux (entiers et extraits) : jamais dans le dépôt.
+# Les extraits utilisés sont dans web/data/examples.
+MUSIQUE/
+
+# Notes de travail sur l interface (pas sur GitHub)
+UI.txt
+
+# Maquette de l interface (essais de polices et de style)
+web/maquette/

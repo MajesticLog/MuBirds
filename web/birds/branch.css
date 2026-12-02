@@ -8,6 +8,15 @@
   position: relative;
 }
 
+/* Le dessin de la branche (branch-art.js), juste sous les pieds des oiseaux.
+   Ombre portée : comme un papier collé sur le fond. */
+.branch-art-holder {
+  line-height: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 0 rgba(37, 34, 32, 0.16));
+}
+.branch-art { display: block; overflow: visible; }
+
 /* Retournement horizontal, pour que l'oiseau regarde le centre de la branche */
 .perch .flip { width: 100%; height: 100%; }
 .perch .flip.flipped { transform: scaleX(-1); }

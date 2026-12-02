@@ -32,7 +32,7 @@
     <section id="player" class="controls" aria-label="Lecture">
       <label class="field">Morceau d'exemple
         <select id="example" disabled>
-          <option>Bientôt disponible</option>
+          <option>Chargement…</option>
         </select>
       </label>
       <!-- Provisoire : résultat small ou medium, pour comparer -->
@@ -76,8 +76,9 @@
     <p><a href="https://github.com/muscriptor/muscriptor" target="_blank" rel="noopener">MuScriptor</a>,
       développé par <a href="https://kyutai.org" target="_blank" rel="noopener">Kyutai</a> et
       <a href="https://www.mirelo.ai" target="_blank" rel="noopener">Mirelo</a>, transcrit un morceau mixé
-      en une partition par instrument. MuBirds utilise la version
-      <a href="https://huggingface.co/MuScriptor/muscriptor-small" target="_blank" rel="noopener">small</a>
+      en une partition par instrument. MuBirds utilise les versions
+      <a href="https://huggingface.co/MuScriptor/muscriptor-small" target="_blank" rel="noopener">small</a> et
+      <a href="https://huggingface.co/MuScriptor/muscriptor-medium" target="_blank" rel="noopener">medium</a>
       (<a href="https://arxiv.org/abs/2607.08168" target="_blank" rel="noopener">article</a>).</p>
     <p>MuScriptor produit des notes, pas des pistes audio séparées : les oiseaux et le piano rejouent
       ces notes. Le morceau original n'est jamais modifié.</p>
@@ -90,7 +91,8 @@
       <li>Code de MuScriptor : MIT. Poids du modèle : CC BY-NC 4.0 (pas d'usage commercial).</li>
     </ul>
     <h3>Morceaux d'exemple</h3>
-    <p>Crédits à venir.</p>
+    <p>Les 60 premières secondes de morceaux de Kevin MacLeod, analysées à l'avance par MuScriptor.</p>
+    <ul id="credits"></ul>
     <form method="dialog"><button type="submit">Fermer</button></form>
   </dialog>
 
@@ -99,10 +101,12 @@
   <script src="birds/svg-birds-data.js"></script>
   <script src="birds/svg-bird.js"></script>
   <script src="birds/branch.js"></script>
+  <script src="birds/branch-art.js"></script>
   <script src="sounds.js"></script>
   <script src="score.js"></script>
   <script src="app.js"></script>
   <script src="player.js"></script>
+  <script src="examples.js"></script>
   <!-- lottie-web : lit les oiseaux dessinés (Glaxnimate). Sans bloquer la page. -->
   <script src="https://cdn.jsdelivr.net/npm/lottie-web@5.13.0/build/player/lottie.min.js" defer></script>
   <!-- Tone.js : le son. Chargé en dernier et sans bloquer la page : l'état du
