@@ -21,24 +21,21 @@ const playBtn = document.getElementById('play');
 
 // --- L'oiseau -------------------------------------------------------------
 
-// lottie-web charge le JSON et dessine l'oiseau en SVG dans #bird.
-// autoplay: false, car c'est nous qui choisissons le segment à jouer.
-const bird = lottie.loadAnimation({
-  container: document.getElementById('bird'),
-  renderer: 'svg',
-  loop: true,
-  autoplay: false,
-  path: '../birds/greenBird.json',
-});
+// loadBird (birds/fix-export.js) lit le JSON, corrige l'opacité des yeux en
+// mémoire, puis lottie-web dessine l'oiseau en SVG dans #bird.
+// L'animation ne démarre pas seule : c'est nous qui choisissons le segment.
+let bird = null;
 
-bird.addEventListener('DOMLoaded', () => {
-  playIdle();
-  playBtn.disabled = false;
-});
-
-bird.addEventListener('data_failed', () => {
-  statusEl.textContent = "Impossible de charger l'oiseau.";
-});
+loadBird(document.getElementById('bird'), '../birds/greenBird.json')
+  .then((anim) => {
+    bird = anim;
+    playIdle();
+    playBtn.disabled = false;
+  })
+  .catch((err) => {
+    console.error(err);
+    statusEl.textContent = "Impossible de charger l'oiseau.";
+  });
 
 // Repos : vitesse normale, le segment idle reboucle tout seul.
 function playIdle() {
@@ -163,4 +160,4 @@ document.getElementById('tempo').addEventListener('change', () => {
 });
 
 // Accès pour les tests automatiques (Playwright).
-window.birdTest = { bird, SEGMENTS, beatSpeed, beats: [], absoluteFrame, getState: () => state };
+window.birdTest = { get bird() { return bird; }, SEGMENTS, beatSpeed, beats: [], absoluteFrame, getState: () => state };

@@ -80,17 +80,31 @@ for (const bpm of [120, 90]) {
   });
 }
 
-test('l’oiseau rouge se charge aussi (même export Glaxnimate)', async ({ page }) => {
-  const errors = [];
-  page.on('pageerror', (err) => errors.push(err.message));
-  await page.goto('/anim-test/');
-  const frames = await page.evaluate(() => new Promise((resolve, reject) => {
-    const box = document.createElement('div');
-    document.body.appendChild(box);
-    const red = lottie.loadAnimation({ container: box, renderer: 'svg', autoplay: false, path: '../birds/redBird.json' });
-    red.addEventListener('DOMLoaded', () => resolve(red.totalFrames));
-    red.addEventListener('data_failed', () => reject(new Error('data_failed')));
-  }));
-  expect(frames).toBe(180);
-  expect(errors).toEqual([]);
-});
+// Les deux oiseaux se chargent, et la correction en mémoire donne aux images
+// des yeux l'opacité animée de leur groupe (fichier Lottie non modifié).
+for (const name of ['greenBird', 'redBird']) {
+  test(`${name} : chargement et opacité des yeux corrigée`, async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    await page.goto('/anim-test/');
+    const result = await page.evaluate(async (file) => {
+      const box = document.createElement('div');
+      document.body.appendChild(box);
+      const anim = await loadBird(box, `../birds/${file}.json`);
+      const layers = anim.animationData.layers;
+      const eyeImages = layers.filter((l) => l.ty === 2 && /eye/i.test(l.nm));
+      // Opacité à l'image 5 (idle, yeux ouverts) : 0 pour les yeux fermés, 100 pour les ouverts.
+      const at5 = (l) => l.ks.o.k.filter((k) => k.t <= 5).pop().s[0];
+      return {
+        totalFrames: anim.totalFrames,
+        eyes: eyeImages.map((l) => ({ nm: l.nm, animated: l.ks.o.a === 1, at5: at5(l) })),
+      };
+    }, name);
+    expect(result.totalFrames).toBe(180);
+    expect(result.eyes).toEqual([
+      { nm: 'green_eyesClosed 1', animated: true, at5: 0 },
+      { nm: 'green_eyes 1', animated: true, at5: 100 },
+    ]);
+    expect(errors).toEqual([]);
+  });
+}
