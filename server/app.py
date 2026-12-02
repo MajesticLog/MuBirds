@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .audio import MAX_SECONDS, prepare_audio
 from .jobs import Job, JobQueue, QueueFull
-from .transcribe import model_status, start_loading, transcribe
+from .transcribe import SIZES, model_status, models_status, start_loading, transcribe
 
 # Taille maximale d'un fichier envoyé.
 MAX_BYTES = 10 * 1024 * 1024
@@ -41,7 +41,7 @@ def process(job: Job) -> dict:
     def progress(done: int, total: int):
         job.progress = [done, total]
 
-    return transcribe(wav, info, progress)
+    return transcribe(wav, info, progress, job.options.get("model"))
 
 
 jobs = JobQueue(process)
@@ -50,13 +50,22 @@ start_loading()  # le modèle se charge en arrière-plan ; la page est servie to
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "model": model_status(), "max_seconds": MAX_SECONDS, "max_bytes": MAX_BYTES}
+    return {
+        "status": "ok",
+        "model": model_status(),
+        "models": models_status(),  # état de chaque taille, ex. {"small": "prêt", "medium": "chargement"}
+        "max_seconds": MAX_SECONDS,
+        "max_bytes": MAX_BYTES,
+    }
 
 
 @app.post("/api/transcribe", status_code=202)
-async def submit(file: UploadFile = File(...), rights: str = Form("")):
+async def submit(file: UploadFile = File(...), rights: str = Form(""), model: str = Form("")):
     if rights != "oui":
         raise HTTPException(400, "Coche la case « je détiens les droits sur ce morceau ».")
+    # Taille du modèle : vide = celle par défaut ; sinon une des tailles prévues.
+    if model and model not in SIZES:
+        raise HTTPException(400, f"Modèle inconnu : {model}.")
 
     # Le fichier est écrit par morceaux ; on arrête dès que la limite est dépassée.
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -71,7 +80,7 @@ async def submit(file: UploadFile = File(...), rights: str = Form("")):
                 out.write(chunk)
         if size == 0:
             raise HTTPException(400, "Le fichier est vide.")
-        job = jobs.submit(workdir)
+        job = jobs.submit(workdir, {"model": model} if model else None)
     except QueueFull:
         _remove(workdir)
         raise HTTPException(503, "Le serveur est occupé. Réessaie dans quelques minutes.")

@@ -1,5 +1,5 @@
-// Page MuBirds (phase 0) : état du serveur, envoi d'un morceau, suivi de
-// l'analyse, panneau « à propos ». Les oiseaux et le son viendront ensuite.
+// Page MuBirds : état du serveur, envoi d'un morceau, suivi de l'analyse,
+// panneau « à propos ». Le lecteur provisoire est dans player.js.
 //
 // La page ne parle au serveur qu'à travers trois adresses (voir server/app.py) :
 //   GET  /api/health       le serveur répond-il ? le modèle est-il prêt ?
@@ -38,9 +38,12 @@ async function readJson(response) {
 async function checkHealth() {
   try {
     const health = await readJson(await fetch('/api/health'));
+    const states = health.models || {};
+    showModelStates(states);
+    // Une taille se charge encore (souvent medium, après small) : on reviendra voir.
+    if (Object.values(states).includes('chargement')) setTimeout(checkHealth, 5000);
     if (health.model === 'chargement') {
       showStatus('Le modèle se réveille, ça peut prendre une minute. Les exemples marchent déjà.');
-      setTimeout(checkHealth, 5000);
     } else if (health.model === 'absent') {
       showStatus("L'analyse de morceaux n'est pas encore disponible. Les exemples arrivent bientôt.");
     } else if (health.model === 'erreur') {
@@ -50,6 +53,15 @@ async function checkHealth() {
     }
   } catch {
     showStatus('Le serveur ne répond pas. Réessaie dans un instant.', { error: true });
+  }
+}
+
+// État de chaque taille à côté de son bouton (provisoire, pour comparer).
+const STATE_TEXT = { chargement: '(se réveille)', erreur: '(indisponible)', 'prêt': '' };
+function showModelStates(states) {
+  for (const el of document.querySelectorAll('[data-state]')) {
+    const state = states[el.dataset.state];
+    el.textContent = state ? STATE_TEXT[state] ?? '' : '';
   }
 }
 
@@ -68,13 +80,15 @@ form.addEventListener('submit', async (event) => {
   const data = new FormData();
   data.append('file', file);
   data.append('rights', 'oui');
+  data.append('model', document.querySelector('input[name="model"]:checked').value);
   sendBtn.disabled = true;
   showStatus('Envoi du morceau…');
   try {
     const job = await readJson(await fetch('/api/transcribe', { method: 'POST', body: data }));
     const result = await followJob(job.job);
     showStatus('Analyse terminée.');
-    window.dispatchEvent(new CustomEvent('mubirds:transcription', { detail: result }));
+    // Le lecteur (player.js) reçoit les notes et le morceau original, qui reste dans le navigateur.
+    window.dispatchEvent(new CustomEvent('mubirds:transcription', { detail: { result, file } }));
   } catch (err) {
     showStatus(err.message, { error: true });
   } finally {

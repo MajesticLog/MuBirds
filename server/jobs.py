@@ -34,6 +34,7 @@ class Job:
     status: str = "waiting"  # waiting | running | done | error
     result: dict | None = None
     error: str | None = None
+    options: dict = field(default_factory=dict)  # choix de l'envoi (taille du modèle)
     progress: list[int] | None = None  # [morceaux de 5 s faits, total], pendant l'analyse
     finished_at: float | None = None
     created_at: float = field(default_factory=time.time)
@@ -50,12 +51,12 @@ class JobQueue:
         self._lock = threading.Lock()
         threading.Thread(target=self._worker, daemon=True).start()
 
-    def submit(self, workdir: Path) -> Job:
+    def submit(self, workdir: Path, options: dict | None = None) -> Job:
         with self._lock:
             self._forget_old()
             if len(self._order) >= MAX_WAITING:
                 raise QueueFull()
-            job = Job(id=uuid.uuid4().hex, workdir=workdir)
+            job = Job(id=uuid.uuid4().hex, workdir=workdir, options=options or {})
             self._jobs[job.id] = job
             self._order.append(job.id)
         self._queue.put(job)

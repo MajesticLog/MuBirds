@@ -21,64 +21,88 @@ from typing import Callable
 
 log = logging.getLogger("mubirds")
 
-# Taille du modèle : « small » par défaut (le seul qui tienne en temps sur le
-# processeur gratuit, à vérifier) ; « medium » pour comparer. « none » : ne
-# pas charger de modèle.
-MODEL_SIZE = os.environ.get("MUBIRDS_MODEL", "small")
+# Tailles du modèle à charger, dans l'ordre (la première est prête en premier
+# et sert par défaut). « small,medium » : les deux, pour comparer dans la page.
+# « none » : aucun modèle.
+SIZES = [s.strip() for s in os.environ.get("MUBIRDS_MODEL", "small,medium").split(",") if s.strip()]
+if SIZES == ["none"]:
+    SIZES = []
+DEFAULT_SIZE = SIZES[0] if SIZES else "small"
 
 
 class TranscriptionUnavailable(Exception):
     """Le modèle n'est pas disponible : message montré tel quel dans la page."""
 
 
-_state = {"status": "absent", "model": None, "error": None}
+# Un état par taille : « chargement », « prêt » ou « erreur ».
+_status: dict[str, str] = {}
+_models: dict = {}
+
+
+def models_status() -> dict[str, str]:
+    """État de chaque taille de modèle (vide si MuScriptor n'est pas installé)."""
+    return dict(_status)
 
 
 def model_status() -> str:
-    """État du modèle, affiché par la page : 'absent', 'chargement', 'prêt' ou 'erreur'."""
-    return _state["status"]
+    """État résumé, affiché par la page : 'absent', 'chargement', 'prêt' ou 'erreur'.
+    « prêt » dès qu'une taille au moins est prête."""
+    states = set(_status.values())
+    for state in ("prêt", "chargement", "erreur"):
+        if state in states:
+            return state
+    return "absent"
 
 
 def start_loading() -> None:
-    """Lance le chargement du modèle en arrière-plan, si MuScriptor est installé."""
-    if MODEL_SIZE == "none":
+    """Lance le chargement des modèles en arrière-plan, si MuScriptor est installé."""
+    if not SIZES:
         return
     try:
         import muscriptor  # noqa: F401  (seulement pour savoir s'il est installé)
     except ImportError:
         return
-    _state["status"] = "chargement"
-    threading.Thread(target=_load, daemon=True).start()
+    for size in SIZES:
+        _status[size] = "chargement"
+    threading.Thread(target=_load_all, daemon=True).start()
 
 
-def _load() -> None:
-    try:
-        from muscriptor import TranscriptionModel
+def _load_all() -> None:
+    # Les tailles l'une après l'autre : la première est utilisable plus tôt.
+    for size in SIZES:
+        try:
+            from muscriptor import TranscriptionModel
 
-        t0 = time.perf_counter()
-        # Le jeton HF_TOKEN (secret du Space) est lu par huggingface_hub
-        # directement dans l'environnement : il n'apparaît pas dans le code.
-        model = TranscriptionModel.load_model(MODEL_SIZE, device="cpu")
-        # Télécharge aussi le petit modèle de beat_this dès maintenant, pour
-        # que la première analyse ne l'attende pas.
-        from beat_this.inference import Audio2Beats
+            t0 = time.perf_counter()
+            # Le jeton HF_TOKEN (secret du Space) est lu par huggingface_hub
+            # directement dans l'environnement : il n'apparaît pas dans le code.
+            model = TranscriptionModel.load_model(size, device="cpu")
+            if not _models:
+                # Télécharge aussi le petit modèle de beat_this dès maintenant,
+                # pour que la première analyse ne l'attende pas.
+                from beat_this.inference import Audio2Beats
 
-        Audio2Beats(checkpoint_path="final0", device="cpu", dbn=False)
-        _state["model"] = model
-        _state["status"] = "prêt"
-        log.warning("MuScriptor %s chargé en %.1f s", MODEL_SIZE, time.perf_counter() - t0)
-    except Exception as exc:  # visible dans les journaux du Space
-        _state["status"] = "erreur"
-        _state["error"] = str(exc)
-        log.exception("Échec du chargement de MuScriptor")
+                Audio2Beats(checkpoint_path="final0", device="cpu", dbn=False)
+            _models[size] = model
+            _status[size] = "prêt"
+            log.warning("MuScriptor %s chargé en %.1f s", size, time.perf_counter() - t0)
+        except Exception:  # visible dans les journaux du Space
+            _status[size] = "erreur"
+            log.exception("Échec du chargement de MuScriptor %s", size)
 
 
-def transcribe(wav_path: Path, info: dict, progress: Callable[[int, int], None] | None = None) -> dict:
-    """Transcrit le fichier WAV préparé et renvoie le JSON de la page."""
-    model = _state["model"]
+def transcribe(
+    wav_path: Path,
+    info: dict,
+    progress: Callable[[int, int], None] | None = None,
+    size: str | None = None,
+) -> dict:
+    """Transcrit le fichier WAV préparé avec la taille demandée et renvoie le JSON de la page."""
+    size = size or DEFAULT_SIZE
+    model = _models.get(size)
     if model is None:
-        if _state["status"] == "chargement":
-            raise TranscriptionUnavailable("Le modèle se réveille encore. Réessaie dans une minute.")
+        if _status.get(size) == "chargement":
+            raise TranscriptionUnavailable(f"Le modèle {size} se réveille encore. Réessaie dans une minute.")
         raise TranscriptionUnavailable(
             "L'analyse de morceaux n'est pas disponible sur ce serveur. "
             "Les morceaux d'exemple fonctionnent sans elle."
@@ -120,14 +144,14 @@ def transcribe(wav_path: Path, info: dict, progress: Callable[[int, int], None] 
     result = {
         "duration": info["seconds"],
         "trimmed": info["trimmed"],
-        "model": f"muscriptor-{MODEL_SIZE}",
+        "model": f"muscriptor-{size}",
         **_rhythm(grid, delay),
         "tracks": [{"instrument": name, "notes": n} for name, n in tracks.items()],
         "timing": timing,
     }
     log.warning(
-        "Morceau de %.1f s : temps %.1f s, notes %.1f s, %d notes, %d instruments",
-        info["seconds"], timing["beats_seconds"], timing["notes_seconds"], len(notes), len(tracks),
+        "%s, morceau de %.1f s : temps %.1f s, notes %.1f s, %d notes, %d instruments",
+        size, info["seconds"], timing["beats_seconds"], timing["notes_seconds"], len(notes), len(tracks),
     )
     return result
 

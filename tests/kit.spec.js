@@ -88,7 +88,7 @@ test.describe('API (une seule fois, dans Chromium)', () => {
 
   test('santé du serveur', async ({ request }) => {
     const health = await (await request.get(`${BASE}/api/health`)).json();
-    expect(health).toEqual({ status: 'ok', model: 'absent', max_seconds: 60, max_bytes: 10485760 });
+    expect(health).toEqual({ status: 'ok', model: 'absent', models: {}, max_seconds: 60, max_bytes: 10485760 });
   });
 
   test('sans la case des droits : 400', async ({ request }) => {
@@ -97,6 +97,21 @@ test.describe('API (une seule fois, dans Chromium)', () => {
     });
     expect(r.status()).toBe(400);
     expect((await r.json()).detail).toMatch(/droits/);
+  });
+
+  test('taille de modèle inconnue : 400 ; medium accepté', async ({ request }) => {
+    const bad = await request.post(`${BASE}/api/transcribe`, {
+      multipart: { rights: 'oui', model: 'large', file: { name: 'a.wav', mimeType: 'audio/wav', buffer: silenceWav(1) } },
+    });
+    expect(bad.status()).toBe(400);
+    expect((await bad.json()).detail).toMatch(/Modèle inconnu/);
+    const ok = await request.post(`${BASE}/api/transcribe`, {
+      multipart: { rights: 'oui', model: 'medium', file: { name: 'a.wav', mimeType: 'audio/wav', buffer: silenceWav(1) } },
+    });
+    expect(ok.status()).toBe(202);
+    const job = await waitJob(request, (await ok.json()).job);
+    expect(job.error).toMatch(/pas disponible sur ce serveur/);
+    await expectUploadsEmpty();
   });
 
   test('plus de 10 Mo : 413, et rien ne reste sur le disque', async ({ request }) => {

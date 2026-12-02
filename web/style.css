@@ -81,6 +81,20 @@ main { max-width: 900px; margin: 0 auto; padding: 0 20px 40px; }
 .small { font-size: 13px; color: var(--muted); margin: 0; }
 .check { display: flex; gap: 8px; align-items: center; }
 
+.choice { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; border: none; padding: 0; margin: 0; }
+.choice legend { float: left; margin-right: 6px; }
+
+.player {
+  margin-top: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+.player h2 { margin: 0 0 4px; font-size: 17px; }
+.player-controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin: 12px 0; }
+.tracks { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+.tracks li { display: flex; gap: 12px; align-items: baseline; }
+
 dialog {
   max-width: 560px;
   border: 1px solid var(--line);

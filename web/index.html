@@ -38,12 +38,33 @@
       <p class="small">60 secondes analysées au maximum (le début du morceau), 10 Mo au maximum.
         Le fichier est supprimé après l'analyse.</p>
       <input id="file" name="file" type="file" accept="audio/*" required>
+      <!-- Provisoire : choisir la taille du modèle, pour comparer -->
+      <fieldset class="choice" id="model-choice">
+        <legend class="small">Modèle</legend>
+        <label><input type="radio" name="model" value="small" checked> small <span class="small" data-state="small"></span></label>
+        <label><input type="radio" name="model" value="medium"> medium <span class="small" data-state="medium"></span></label>
+        <span class="small">medium : environ deux fois plus lent.</span>
+      </fieldset>
       <label class="check">
         <input id="rights" name="rights" type="checkbox" value="oui" required>
         Je détiens les droits sur ce morceau.
       </label>
       <button id="send" type="submit">Analyser</button>
     </form>
+
+    <!-- Lecteur provisoire : rejoue les notes transcrites avec des sons simples -->
+    <section id="player" class="player" aria-labelledby="player-title" hidden>
+      <h2 id="player-title">Écouter la transcription</h2>
+      <p id="player-info" class="small"></p>
+      <div class="player-controls">
+        <span id="results" class="choice" aria-label="Résultat à écouter"></span>
+        <label class="check"><input id="with-original" type="checkbox"> avec le morceau original</label>
+        <button id="listen" type="button" class="primary">Écouter</button>
+      </div>
+      <p class="small">Décocher un instrument pour le faire taire.</p>
+      <ul id="tracks" class="tracks"></ul>
+      <audio id="original" preload="auto"></audio>
+    </section>
   </main>
 
   <!-- Panneau « À propos » -->
@@ -73,5 +94,9 @@
   </dialog>
 
   <script src="app.js"></script>
+  <script src="player.js"></script>
+  <!-- Tone.js : le son. Chargé en dernier et sans bloquer la page : l'état du
+       serveur s'affiche même si le CDN est lent ; le son n'en a besoin qu'au clic. -->
+  <script src="https://cdn.jsdelivr.net/npm/tone@15.1.22/build/Tone.js" defer></script>
 </body>
 </html>
