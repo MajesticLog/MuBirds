@@ -103,7 +103,7 @@ body.s-analyse .scene.analysis, body.s-birds .scene.birds { display: block; anim
 .ib svg { width: 34px; height: 34px; }
 .ib:nth-child(1) { rotate: -3deg; } .ib:nth-child(2) { rotate: 2deg; } .ib:nth-child(3) { rotate: -2deg; } .ib:nth-child(4) { rotate: 3deg; }
 .ib:hover { transform: translateY(-3px) rotate(-4deg); }
-.ib:focus-visible, .play:focus-visible, .mini:focus-visible, .chip:focus-visible, .go:focus-visible, .about:focus-visible { outline: 3px solid var(--deep); outline-offset: 3px; }
+.ib:focus-visible, .play:focus-visible, .chip:focus-visible, .go:focus-visible, .about:focus-visible { outline: 3px solid var(--deep); outline-offset: 3px; }
 .ib.pop { animation: pop 0.45s var(--spring); }
 @keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(0.86) rotate(-8deg); } 70% { transform: scale(1.08) rotate(4deg); } 100% { transform: scale(1); } }
 .ib.music { background: var(--butter); color: #a45a12; }
@@ -244,14 +244,6 @@ html[lang="fr"] [data-lang="en"], html[lang="en"] [data-lang="fr"] { display: no
 .play:hover { transform: rotate(-4deg); }
 .play:active { transform: translateY(3px) scale(0.96); box-shadow: 0 3px 0 var(--apricot-dark); }
 .play:disabled { opacity: 0.5; cursor: default; }
-.mini {
-  width: 48px; height: 48px; border-radius: 16px; border: none; cursor: pointer; display: grid; place-items: center;
-  background: var(--wisteria); color: #4b4fa8; transition: transform 0.18s var(--spring), background 0.2s;
-}
-.mini svg { width: 26px; height: 26px; }
-.mini[aria-pressed="true"] { background: var(--deep); color: #f4f2ff; }
-.mini:hover { transform: rotate(4deg); }
-.mini:disabled { opacity: 0.45; cursor: default; }
 
 /* --- À propos ------------------------------------------------------------------ */
 dialog {

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuBirds — écoute des voix d'oiseaux</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    /* Page d'écoute : plus simple que la page principale, même style. */
+    body { overflow: auto; }
+    .wrap { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 28px 16px 60px; }
+    h1 { font-size: 40px; }
+    h2 { font-family: var(--title); font-weight: 900; color: var(--deep); font-size: 22px; margin: 30px 0 10px; }
+    .card { background: var(--card); border-radius: 22px; padding: 14px 18px; box-shadow: 0 8px 24px rgba(43, 42, 58, 0.08); }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; border-bottom: 1px dashed rgba(43, 42, 58, 0.12); }
+    .row:last-child { border-bottom: none; }
+    .row b { min-width: 150px; color: var(--deep); }
+    .row small { color: var(--ink-soft); }
+    .btn { border: none; border-radius: 12px; padding: 7px 12px; font: 700 14px var(--ui); cursor: pointer; background: var(--wisteria); color: #4b4fa8; }
+    .btn:active { transform: translateY(1px); }
+    .btn.on { background: var(--deep); color: #f4f2ff; }
+    select { font: 600 14px var(--ui); padding: 5px 8px; border-radius: 10px; border: 1.5px solid var(--lavender); background: #fff; }
+    #status { min-height: 1.4em; margin: 12px 0 0; color: var(--deep); }
+  </style>
+</head>
+<body>
+  <div class="blob b1" aria-hidden="true"></div>
+  <div class="blob b2" aria-hidden="true"></div>
+  <div class="wrap">
+    <h1>Voix d'oiseaux</h1>
+    <p class="tag">Page d'écoute : choisir les sons des oiseaux avant de les mettre dans la démo.</p>
+    <p id="status" role="status"></p>
+
+    <h2>Les voix</h2>
+    <p class="small">« Mélodie » : un petit air dans le médium. « Basse » : une ligne de basse, ramenée par octaves dans la tessiture de la voix (comme un oiseau qui la sifflerait).</p>
+    <div class="card" id="voices"></div>
+
+    <h2>Le pic-vert (batterie)</h2>
+    <div class="card">
+      <div class="row">
+        <b>Pic-vert</b>
+        <button class="btn" type="button" id="beat">Rythme</button>
+        <small>grosse caisse → tambour à fente grave · caisse claire → woodblock · charleston → claves · cymbale → sifflet à bille</small>
+      </div>
+    </div>
+
+    <h2>Sur un vrai morceau</h2>
+    <p class="small">Chaque instrument trouvé par MuScriptor reçoit une voix (proposée selon sa famille) ; change-la pour comparer. « Instrument » : les sons actuels de la démo.</p>
+    <div class="card">
+      <div class="row">
+        <select id="example"></select>
+        <select id="size"><option>small</option><option>medium</option></select>
+        <button class="btn" type="button" id="play">Écouter</button>
+        <label><input type="checkbox" id="with-original"> avec l'original</label>
+      </div>
+      <div id="tracks"></div>
+    </div>
+    <p class="small" style="margin-top:24px">Sons : Versilian Community Sample Library (VCSL), licence CC0.</p>
+  </div>
+
+  <audio id="original"></audio>
+  <script src="../sounds.js"></script>
+  <script src="../bird-voices.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tone@15.1.22/build/Tone.js"></script>
+  <script src="sound-test.js"></script>
+</body>
+</html>

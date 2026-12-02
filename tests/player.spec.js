@@ -57,8 +57,6 @@ test('un oiseau par instrument, sa partition dessous ; le robot passe de small �
   await page.locator('#model-btn').click();
   await expect(page.locator('#player-info')).toHaveText('medium · 120 BPM · 1 instrument');
   await expect(page.locator('#perches .perch')).toHaveCount(1);
-  await expect(page.locator('#with-original')).toBeEnabled();
-  expect(await page.locator('#original').getAttribute('src')).toMatch(/^blob:/);
   expect(errors).toEqual([]);
 });
 

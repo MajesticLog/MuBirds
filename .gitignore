@@ -35,3 +35,6 @@ UI.txt
 
 # Maquette de l interface (essais de polices et de style)
 web/maquette/
+
+# Fichiers bruts téléchargés par les outils (sons VCSL…)
+.cache/

@@ -1,0 +1,4 @@
+Sons des oiseaux : extraits de la Versilian Community Sample Library (VCSL),
+Versilian Studios LLC, licence CC0 1.0 (domaine public).
+https://github.com/sgossner/VCSL
+Préparés par tools/fetch_bird_sounds.py (2,5 s au plus, mono, fondu, MP3).

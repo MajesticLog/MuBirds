@@ -27,7 +27,6 @@ test('rien n’est chargé à l’ouverture ; un exemple choisi fait arriver les
   const perches = await page.locator('#perches .perch').count();
   expect(perches).toBeGreaterThanOrEqual(1);
   await expect(page.locator('#scores canvas')).toHaveCount(perches);
-  await expect(page.locator('#with-original')).toBeEnabled();
   expect(await page.evaluate(() => window.mubirdsPlayer.isPlaying())).toBe(false);
   // Le robot passe au résultat medium du même exemple.
   await page.locator('#model-btn').click();

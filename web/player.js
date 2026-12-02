@@ -15,11 +15,9 @@ const perchesEl = document.getElementById('perches');
 const scoresEl = document.getElementById('scores');
 const infoEl = document.getElementById('player-info');
 const listenBtn = document.getElementById('listen');
-const withOriginal = document.getElementById('with-original');
-const originalEl = document.getElementById('original');
 
 const results = {}; // { small: résultat, medium: résultat }
-let currentFile = null; // le morceau original (reste dans le navigateur)
+let currentFile = null; // le morceau dont viennent les résultats
 let current = null; // résultat affiché
 // Les pistes affichées, et pour chacune : muette ou non, son (pendant la
 // lecture). Le son ne dépend pas de l'oiseau : changer de style d'oiseaux
@@ -41,11 +39,8 @@ window.addEventListener('mubirds:transcription', (event) => {
   if (file && file !== currentFile) {
     for (const key of Object.keys(results)) delete results[key];
     currentFile = file;
-    if (originalEl.src) URL.revokeObjectURL(originalEl.src);
-    originalEl.src = URL.createObjectURL(file);
   }
   results[sizeOf(result)] = result;
-  withOriginal.disabled = !currentFile;
   // On montre le résultat de la taille choisie avec le robot s'il existe.
   show(results[selectedSize()] ? selectedSize() : sizeOf(result));
 });
@@ -240,10 +235,6 @@ async function play() {
   scheduled.push(transport.scheduleOnce((time) => Tone.getDraw().schedule(stop, time), current.duration + 0.5));
 
   transport.start();
-  if (withOriginal.getAttribute('aria-pressed') === 'true' && currentFile) {
-    originalEl.currentTime = 0;
-    originalEl.play();
-  }
   playing = true;
   listenBtn.classList.add('playing');
   listenBtn.setAttribute('aria-label', t('stop'));
@@ -266,7 +257,6 @@ function stop() {
   transport.stop();
   for (const id of scheduled) transport.clear(id);
   scheduled = [];
-  originalEl.pause();
   for (const t of tracks) {
     if (t.part) t.part.dispose();
     if (t.sound) t.sound.dispose();
@@ -282,18 +272,6 @@ function stop() {
 }
 
 listenBtn.addEventListener('click', () => (playing ? stop() : play()));
-// Le morceau original peut être ajouté ou retiré pendant la lecture.
-withOriginal.addEventListener('click', () => {
-  const on = withOriginal.getAttribute('aria-pressed') !== 'true';
-  withOriginal.setAttribute('aria-pressed', String(on));
-  if (!playing) return;
-  if (on) {
-    originalEl.currentTime = Tone.getTransport().seconds;
-    originalEl.play();
-  } else {
-    originalEl.pause();
-  }
-});
 // Changer de style d'oiseaux : on refait les oiseaux, sans arrêter la musique ;
 // les nouveaux dansent dès le temps suivant.
 window.addEventListener('mubirds:kind', () => { if (current) buildBirds(); });
