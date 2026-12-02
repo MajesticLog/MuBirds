@@ -21,8 +21,13 @@ WORKDIR /home/user/app
 
 # Dépendances d'abord : cette étape est gardée en cache tant que
 # requirements.txt ne change pas, ce qui accélère les reconstructions.
-COPY --chown=user requirements.txt .
+COPY --chown=user requirements.txt requirements-model.txt ./
 RUN pip install --no-cache-dir --user -r requirements.txt
+# PyTorch en version processeur seul (le Space n'a pas de carte graphique) :
+# environ 10 fois plus léger que la version par défaut, qui embarque CUDA.
+RUN pip install --no-cache-dir --user --index-url https://download.pytorch.org/whl/cpu torch torchaudio
+# MuScriptor (et beat_this) : trouve torch déjà installé et ne le remplace pas.
+RUN pip install --no-cache-dir --user -r requirements-model.txt
 
 # Seulement ce qui sert au serveur : ni les sources des dessins, ni les tests.
 COPY --chown=user server ./server

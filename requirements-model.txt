@@ -1,0 +1,4 @@
+# Le modèle, installé seulement dans l'image du Space (voir Dockerfile).
+# PyTorch y est installé avant, en version processeur seul (bien plus légère).
+# MuScriptor amène beat_this, qui sert à trouver le tempo et les temps.
+muscriptor==0.4.0

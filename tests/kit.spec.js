@@ -1,6 +1,6 @@
 // Tests du kit (phase 0) : page servie par FastAPI, route /api/transcribe,
 // limites, file d'attente, suppression des fichiers.
-// Le modèle n'est pas encore branché : l'analyse doit échouer proprement.
+// MuScriptor n'est pas installé en local : l'analyse doit échouer proprement.
 const fs = require('fs');
 const path = require('path');
 const { test, expect } = require('@playwright/test');
@@ -73,7 +73,7 @@ test('envoi depuis la page : refusé sans la case des droits, puis message clair
 
   await page.locator('#rights').check();
   await page.locator('#send').click();
-  await expect(page.locator('#status')).toHaveText(/pas encore branchée/, { timeout: 15000 });
+  await expect(page.locator('#status')).toHaveText(/pas disponible sur ce serveur/, { timeout: 15000 });
   await expect(page.locator('#status')).toHaveClass(/error/);
   expect(errors).toEqual([]);
 });
@@ -126,7 +126,7 @@ test.describe('API (une seule fois, dans Chromium)', () => {
     expect(body.job).toMatch(/^[0-9a-f]{32}$/);
     const job = await waitJob(request, body.job);
     expect(job.status).toBe('error');
-    expect(job.error).toMatch(/pas encore branchée/);
+    expect(job.error).toMatch(/pas disponible sur ce serveur/);
     await expectUploadsEmpty();
   });
 

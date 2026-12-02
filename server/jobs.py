@@ -34,6 +34,7 @@ class Job:
     status: str = "waiting"  # waiting | running | done | error
     result: dict | None = None
     error: str | None = None
+    progress: list[int] | None = None  # [morceaux de 5 s faits, total], pendant l'analyse
     finished_at: float | None = None
     created_at: float = field(default_factory=time.time)
 

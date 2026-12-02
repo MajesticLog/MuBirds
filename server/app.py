@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .audio import MAX_SECONDS, prepare_audio
 from .jobs import Job, JobQueue, QueueFull
-from .transcribe import model_status, transcribe
+from .transcribe import model_status, start_loading, transcribe
 
 # Taille maximale d'un fichier envoyé.
 MAX_BYTES = 10 * 1024 * 1024
@@ -37,10 +37,15 @@ def process(job: Job) -> dict:
     wav = job.workdir / "audio.wav"
     info = prepare_audio(source, wav)
     source.unlink(missing_ok=True)  # l'original n'est plus utile
-    return transcribe(wav, info)
+
+    def progress(done: int, total: int):
+        job.progress = [done, total]
+
+    return transcribe(wav, info, progress)
 
 
 jobs = JobQueue(process)
+start_loading()  # le modèle se charge en arrière-plan ; la page est servie tout de suite
 
 
 @app.get("/api/health")
@@ -82,6 +87,8 @@ def job_status(job_id: str):
     if job is None:
         raise HTTPException(404, "Travail inconnu ou expiré.")
     body = {"job": job.id, "status": job.status, "position": jobs.position(job)}
+    if job.status == "running" and job.progress:
+        body["progress"] = job.progress
     if job.status == "done":
         body["result"] = job.result
     if job.status == "error":

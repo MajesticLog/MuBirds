@@ -43,6 +43,8 @@ async function checkHealth() {
       setTimeout(checkHealth, 5000);
     } else if (health.model === 'absent') {
       showStatus("L'analyse de morceaux n'est pas encore disponible. Les exemples arrivent bientôt.");
+    } else if (health.model === 'erreur') {
+      showStatus("Le modèle n'a pas pu démarrer : l'analyse de morceaux est indisponible pour l'instant.", { error: true });
     } else {
       showStatus('');
     }
@@ -88,7 +90,7 @@ async function followJob(jobId) {
     if (job.status === 'error') throw new Error(job.error);
     showStatus(job.status === 'waiting'
       ? `En attente : ${job.position === 1 ? 'ton morceau est le prochain' : `position ${job.position}`}.`
-      : 'Analyse en cours… sur ce serveur, compte plusieurs minutes.');
+      : `Analyse en cours… ${job.progress ? `${job.progress[0]} sur ${job.progress[1]} morceaux de 5 s.` : 'sur ce serveur, compte plusieurs minutes.'}`);
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
 }
