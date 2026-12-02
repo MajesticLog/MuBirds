@@ -1,0 +1,119 @@
+/* Oiseaux SVG de Zoé : CSS recopié à l'identique depuis
+   oiseaux/SVG/oiseaux_idle_beat.html (idle, beat, réduction des mouvements).
+   Les règles communes aux deux sortes d'oiseaux (inactif, « z », perchoir)
+   sont dans la feuille de la page. */
+
+.bird { width: 100%; height: 100%; overflow: visible; }
+.bird * { transform-box: fill-box; }
+
+/* ============================================================
+   IDLE — toujours actif : respiration, clignement, queue
+   ============================================================ */
+.bird__body-group {
+  transform-origin: var(--body-origin, 50% 90%);
+  animation: idleBreath 2.6s ease-in-out infinite;
+  animation-delay: var(--idle-delay, 0s);
+}
+/* Respiration : inspiration (le corps gonfle et monte), expiration plus lente */
+@keyframes idleBreath {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  40%      { transform: translateY(-3px) scale(1.04, 1.03); }
+  55%      { transform: translateY(-3px) scale(1.04, 1.03); }
+}
+/* L'aile se soulève un peu avec l'inspiration */
+.bird__wing {
+  animation: idleWing 2.6s ease-in-out infinite;
+  animation-delay: var(--idle-delay, 0s);
+}
+@keyframes idleWing {
+  0%, 100% { transform: rotate(0deg); }
+  40%, 55% { transform: rotate(calc(var(--dir, 1) * -2.5deg)); }
+}
+.bird__eye { transform-origin: 50% 50%; }
+.blink .bird__eye { animation: blink .18s ease-in-out 1; }
+@keyframes blink {
+  0%, 100% { transform: scaleY(1); }
+  50%      { transform: scaleY(.1); }
+}
+.bird__tail {
+  transform-origin: var(--tail-origin, 75% 15%);
+  animation: idleTail 4s ease-in-out infinite;
+  animation-delay: var(--idle-delay, 0s);
+}
+@keyframes idleTail {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(calc(var(--dir, 1) * 2deg)); }
+}
+/* Rayons de chant cachés au repos */
+.bird__sound { opacity: 0; transform-origin: var(--sound-origin, 20% 90%); }
+
+/* ============================================================
+   BEAT — une animation d'un temps, relancée à chaque temps
+   (la classe .beat est retirée puis remise par le JS)
+   ============================================================ */
+.beat .bird__body-group { animation: beatBody var(--beat) ease-out 1; }
+@keyframes beatBody {
+  0%   { transform: translateY(0) rotate(0deg) scale(1, 1); }
+  18%  { transform: translateY(2px) rotate(0deg) scale(1.04, .95); }       /* écrasement sur le temps */
+  50%  { transform: translateY(-4px) rotate(calc(var(--dir,1) * -4deg)) scale(.98, 1.03); }
+  100% { transform: translateY(0) rotate(0deg) scale(1, 1); }
+}
+.bird__wing { transform-origin: var(--wing-origin, 50% 20%); }
+.beat .bird__wing { animation: beatWing var(--beat) ease-in-out 1; }
+@keyframes beatWing {
+  0%, 100% { transform: rotate(0deg); }
+  40%      { transform: rotate(calc(var(--dir,1) * var(--wing-amp, -8deg))); }
+}
+.beat .bird__tail { animation: beatTail var(--beat) ease-in-out 1; }
+@keyframes beatTail {
+  0%, 100% { transform: rotate(0deg); }
+  35%      { transform: rotate(calc(var(--dir,1) * 8deg)); }
+}
+.bird__beak-top { transform-origin: var(--beak-top-origin, 10% 85%); }
+.bird__beak-bot { transform-origin: var(--beak-bot-origin, 10% 15%); }
+.bird__beak     { transform-origin: var(--beak-origin, 10% 50%); }
+.beat .bird__beak-top { animation: beatBeakTop var(--beat) ease-out 1; }
+.beat .bird__beak-bot { animation: beatBeakBot var(--beat) ease-out 1; }
+.beat .bird__beak     { animation: beatBeakSingle var(--beat) ease-out 1; }
+@keyframes beatBeakTop {
+  0%, 100% { transform: rotate(0deg); }
+  15%, 40% { transform: rotate(var(--beak-top-amp, -8deg)); }
+}
+@keyframes beatBeakBot {
+  0%, 100% { transform: rotate(0deg); }
+  15%, 40% { transform: rotate(var(--beak-bot-amp, 8deg)); }
+}
+@keyframes beatBeakSingle {
+  0%, 100% { transform: rotate(0deg); }
+  15%, 40% { transform: rotate(var(--beak-amp, -8deg)); }
+}
+.beat .bird__sound { animation: beatRays var(--beat) ease-out 1; }
+@keyframes beatRays {
+  0%   { opacity: 0; transform: scale(.8); }
+  15%  { opacity: 1; transform: scale(1.1); }
+  60%  { opacity: .6; transform: scale(1); }
+  100% { opacity: 0; transform: scale(.9); }
+}
+.bird__crest { transform-origin: var(--crest-origin, 75% 85%); }
+.beat .bird__crest { animation: beatCrest var(--beat) ease-out 1; }
+@keyframes beatCrest {
+  0%, 100% { transform: rotate(0deg); }
+  25%      { transform: rotate(-12deg); }
+  55%      { transform: rotate(4deg); }
+}
+.bird__leg-kick, .bird__leg-stride { transform-origin: 10% 10%; }
+.beat .bird__leg-kick, .beat .bird__leg-stride { animation: beatKick var(--beat) ease-in-out 1; }
+@keyframes beatKick {
+  0%, 100% { transform: rotate(0deg); }
+  45%      { transform: rotate(-14deg); }
+}
+.bird__legs { transform-origin: 50% 100%; }
+.beat .bird__legs { animation: beatLegs var(--beat) ease-out 1; }
+@keyframes beatLegs {
+  0%, 100% { transform: scaleY(1); }
+  18%      { transform: scaleY(.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bird__body-group, .bird__tail { animation: none; }
+}
