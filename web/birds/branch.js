@@ -114,10 +114,15 @@ function placeSvgBirds(n, order = SVG_ORDER) {
   return placed;
 }
 
-// Couleur principale d'un oiseau SVG : celle de son corps (premier remplissage).
+// Couleur principale d'un oiseau SVG : la première couleur de son corps qui
+// n'est ni l'encre des contours ni le crème du ventre.
+const SVG_NOT_BODY = ['#252220', '#F2E4CE'];
 function svgBirdColor(def) {
-  const m = def.svg.match(/bird__body-group">\s*<path[^>]*fill="(#[0-9A-Fa-f]{6})"/);
-  return m ? m[1] : '#6b4f3a';
+  const body = def.svg.slice(def.svg.indexOf('bird__body-group'));
+  for (const m of body.matchAll(/<path[^>]*fill="(#[0-9A-Fa-f]{6})"/g)) {
+    if (!SVG_NOT_BODY.includes(m[1].toUpperCase())) return m[1];
+  }
+  return '#6b4f3a';
 }
 
 // n oiseaux SVG. random : oiseaux tirés au hasard (page principale) ; sinon

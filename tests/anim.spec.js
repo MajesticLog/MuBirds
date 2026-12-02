@@ -100,6 +100,9 @@ test('oiseaux dessinés : modèles et sens mélangés au hasard, différents à 
 
 test('oiseaux SVG : 7 oiseaux, tournés vers le centre (Olive retourné)', async ({ page }) => {
   const errors = await openPage(page);
+  // Chaque oiseau SVG a sa couleur (celle de son corps), toutes différentes.
+  const colors = await page.evaluate(() => SVG_BIRDS.map(svgBirdColor));
+  expect(colors).toEqual(['#E65D28', '#9A8CC2', '#EBA624', '#F26B6C', '#5479A8', '#F68E94', '#9FA95A']);
   await chooseKind(page, 'svg');
   await expect(page.locator('#status')).toHaveText('Oiseaux SVG : au repos');
   await expect(page.locator('#branch .perch svg.bird')).toHaveCount(7);
