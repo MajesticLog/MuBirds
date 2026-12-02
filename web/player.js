@@ -1,15 +1,19 @@
-// Lecteur provisoire (début de la phase 2) : rejoue les notes renvoyées par
-// MuScriptor avec des sons simples, pour entendre ce que le modèle a compris.
-// Les oiseaux et le sifflement viendront plus tard.
+// Lecteur : un oiseau par instrument sur la branche, sa partition dessous,
+// les notes rejouées avec des sons provisoires (sounds.js) en attendant le
+// sifflement. Les oiseaux dansent sur les temps trouvés par MuScriptor.
+// Clic sur un oiseau (ou sa partition) : il se tait, ou rejoue.
 //
 // Il reçoit les résultats par l'évènement « mubirds:transcription » (voir
 // app.js) et garde le dernier résultat de chaque taille de modèle, pour
 // pouvoir comparer small et medium sur le même morceau.
 
-const playerEl = document.getElementById('player');
+const MAX_BIRDS = 7; // au-delà : les instruments qui ont le plus de notes
+
+const stageEmpty = document.getElementById('stage-empty');
+const branchEl = document.getElementById('branch');
+const scoresEl = document.getElementById('scores');
 const infoEl = document.getElementById('player-info');
 const resultsEl = document.getElementById('results');
-const tracksEl = document.getElementById('tracks');
 const listenBtn = document.getElementById('listen');
 const withOriginal = document.getElementById('with-original');
 const originalEl = document.getElementById('original');
@@ -17,9 +21,11 @@ const originalEl = document.getElementById('original');
 const results = {}; // { 'muscriptor-small': résultat, 'muscriptor-medium': résultat }
 let currentFile = null; // le morceau envoyé (reste dans le navigateur)
 let current = null; // résultat affiché
-let voices = []; // { part, synths } par piste
+let birds = []; // un par piste affichée : { track, perch, score, canvas, muted, sound, part }
 let playing = false;
-let endId = null;
+let scheduled = []; // évènements programmés sur l'horloge Tone (temps, fin)
+let buildId = 0; // pour ignorer une branche devenue obsolète
+let frame = null;
 
 // --- Réception des résultats -------------------------------------------------
 
@@ -34,7 +40,6 @@ window.addEventListener('mubirds:transcription', (event) => {
   }
   results[result.model] = result;
   withOriginal.disabled = !currentFile;
-  playerEl.hidden = false;
   renderResultChoice(result.model);
   show(result.model);
 });
@@ -58,83 +63,106 @@ function show(key) {
   const total = r.tracks.reduce((sum, t) => sum + t.notes.length, 0);
   const tempo = r.bpm ? `${Math.round(r.bpm)} BPM${r.steady === false ? ' (irrégulier)' : ''}` : 'tempo non trouvé';
   const timing = r.timing ? ` · analyse ${Math.round(r.timing.beats_seconds + r.timing.notes_seconds)} s` : '';
-  infoEl.textContent = `${r.model} · ${r.duration} s · ${tempo} · ${r.tracks.length} instrument(s), ${total} notes${timing}`;
-
-  tracksEl.innerHTML = '';
-  r.tracks.forEach((track, i) => {
-    const li = document.createElement('li');
-    li.innerHTML = `<label><input type="checkbox" checked data-track="${i}"> ${track.instrument}</label>
-      <span class="small">${track.notes.length} notes</span>`;
-    li.querySelector('input').addEventListener('change', (e) => {
-      if (voices[i]) voices[i].part.mute = !e.target.checked;
-    });
-    tracksEl.appendChild(li);
-  });
-  disposeVoices();
+  const hidden = Math.max(0, r.tracks.length - MAX_BIRDS);
+  const more = hidden ? ` · + ${hidden} instrument${hidden > 1 ? 's' : ''} non affiché${hidden > 1 ? 's' : ''}` : '';
+  infoEl.textContent = `${r.model} · ${r.duration} s · ${tempo} · ${r.tracks.length} instrument(s), ${total} notes${timing}${more}`;
+  buildBirds();
 }
 
-// --- Le son (Tone.js) ----------------------------------------------------------
+function selectedKind() {
+  return document.querySelector('input[name="kind"]:checked').value;
+}
 
-// Un son par piste : triangle pour les instruments à hauteur, grosse caisse
-// et souffle court pour la batterie (notation General MIDI : 35 et 36 = grosse caisse).
-function makeSynths(track) {
-  if (track.instrument === 'drums') {
-    return {
-      kick: guard(new Tone.MembraneSynth({ volume: -8 }).toDestination()),
-      hit: guard(new Tone.NoiseSynth({ envelope: { attack: 0.001, decay: 0.05, sustain: 0 }, volume: -24 }).toDestination()),
-    };
+// Les pistes qui deviennent des oiseaux : au plus 7, celles qui ont le plus
+// de notes, dans l'ordre du résultat.
+function shownTracks(r) {
+  const kept = [...r.tracks].sort((a, b) => b.notes.length - a.notes.length).slice(0, MAX_BIRDS);
+  return r.tracks.filter((t) => kept.includes(t));
+}
+
+async function buildBirds() {
+  const myBuild = ++buildId;
+  clearBirds();
+  const tracks = shownTracks(current);
+  listenBtn.disabled = true;
+  stageEmpty.hidden = true;
+  branchEl.hidden = false;
+  scoresEl.hidden = false;
+  if (!tracks.length) {
+    infoEl.textContent += ' · aucune note trouvée';
+    return;
   }
-  const synth = new Tone.PolySynth(Tone.Synth, {
-    oscillator: { type: 'triangle' },
-    envelope: { attack: 0.005, decay: 0.1, sustain: 0.3, release: 0.2 },
-    volume: -16,
-  }).toDestination();
-  synth.maxPolyphony = 64;
-  return { synth };
+
+  const kind = selectedKind();
+  if (kind === 'lottie') await waitFor(() => window.lottie); // lottie-web se charge sans bloquer la page
+  const names = tracks.map((t) => t.instrument);
+  // Les oiseaux viennent au hasard, quel que soit l'instrument.
+  const specs = kind === 'lottie' ? lottieSpecs(names) : svgSpecs(names.length, { names, random: true });
+  scoresEl.style.setProperty('--count', tracks.length);
+
+  let perches;
+  try {
+    perches = await createPerches(branchEl, specs, { isCurrent: () => myBuild === buildId });
+  } catch (err) {
+    console.error(err);
+    infoEl.textContent = 'Impossible de charger les oiseaux.';
+    return;
+  }
+  if (myBuild !== buildId) return;
+
+  scoresEl.innerHTML = '';
+  birds = tracks.map((track, i) => {
+    const perch = perches[i];
+    const canvas = document.createElement('canvas');
+    canvas.title = track.instrument;
+    scoresEl.appendChild(canvas);
+    const bird = { track, perch, canvas, score: createScore(canvas, track, perch.spec.color), muted: false };
+    const toggle = () => toggleMute(bird);
+    perch.el.addEventListener('click', toggle);
+    canvas.addEventListener('click', toggle);
+    return bird;
+  });
+  drawScores(0);
+  listenBtn.disabled = false;
 }
 
-// Un instrument à une seule voix refuse deux notes au même instant : on
-// décale la seconde d'une milliseconde.
-function guard(mono) {
-  let last = -1;
-  return {
-    node: mono,
-    trigger(time, ...args) {
-      const t = Math.max(time, last + 0.001);
-      last = t;
-      mono.triggerAttackRelease(...args, t);
-    },
-  };
+function clearBirds() {
+  for (const b of birds) if (b.perch.bird) b.perch.bird.destroy();
+  birds = [];
+  branchEl.innerHTML = '';
+  scoresEl.innerHTML = '';
 }
 
-function buildVoices() {
-  disposeVoices();
-  voices = current.tracks.map((track, i) => {
-    const synths = makeSynths(track);
-    const part = new Tone.Part((time, note) => {
-      const dur = Math.max(note.duration, 0.05);
-      if (synths.synth) {
-        synths.synth.triggerAttackRelease(Tone.Frequency(note.pitch, 'midi').toFrequency(), dur, time);
-      } else if (note.pitch === 35 || note.pitch === 36) {
-        synths.kick.trigger(time, 'C1', '16n');
-      } else {
-        synths.hit.trigger(time, '32n');
-      }
-    }, track.notes.map((n) => [n.start, n]));
-    part.start(0);
-    const box = tracksEl.querySelector(`input[data-track="${i}"]`);
-    part.mute = box ? !box.checked : false;
-    return { part, synths };
+// Attend qu'une condition soit vraie (une bibliothèque chargée, par exemple).
+function waitFor(check) {
+  return new Promise((resolve) => {
+    const tick = () => (check() ? resolve() : setTimeout(tick, 50));
+    tick();
   });
 }
 
-function disposeVoices() {
-  for (const { part, synths } of voices) {
-    part.dispose();
-    for (const s of Object.values(synths)) (s.node || s).dispose();
-  }
-  voices = [];
+function toggleMute(bird) {
+  bird.muted = !bird.muted;
+  bird.perch.el.classList.toggle('muted', bird.muted);
+  bird.canvas.classList.toggle('muted', bird.muted);
+  if (bird.part) bird.part.mute = bird.muted;
+  // Il finit le temps en cours puis revient au repos ; réactivé, il reprend au temps suivant.
+  if (bird.muted && bird.perch.bird) bird.perch.bird.idle();
+  if (!playing) drawScores(0);
 }
+
+// --- Partitions --------------------------------------------------------------
+
+function drawScores(t) {
+  for (const b of birds) b.score.draw(t, b.muted);
+}
+
+function animate() {
+  drawScores(Tone.getTransport().seconds);
+  frame = requestAnimationFrame(animate);
+}
+
+// --- Lecture -----------------------------------------------------------------
 
 async function play() {
   if (!window.AudioContext && !window.webkitAudioContext) {
@@ -150,8 +178,28 @@ async function play() {
   const transport = Tone.getTransport();
   transport.stop();
   transport.position = 0;
-  buildVoices();
-  endId = transport.scheduleOnce((time) => Tone.getDraw().schedule(stop, time), current.duration + 0.5);
+
+  // Les notes de chaque oiseau.
+  for (const bird of birds) {
+    bird.sound = makeInstrument(bird.track.instrument);
+    bird.part = new Tone.Part((time, note) => bird.sound.play(time, note),
+      bird.track.notes.map((n) => [n.start, n]));
+    bird.part.mute = bird.muted;
+    bird.part.start(0);
+  }
+
+  // La danse : à chaque temps trouvé par MuScriptor, les oiseaux actifs
+  // dansent un temps, à la vitesse du temps en cours (écart avec le suivant).
+  const beats = current.beats || [];
+  beats.forEach((at, i) => {
+    const next = beats[i + 1] ?? (i > 0 ? at + (at - beats[i - 1]) : at + 0.5);
+    const bpm = 60 / Math.max(0.2, next - at);
+    scheduled.push(transport.schedule((time) => {
+      Tone.getDraw().schedule(() => onBeat(bpm), time);
+    }, at));
+  });
+  scheduled.push(transport.scheduleOnce((time) => Tone.getDraw().schedule(stop, time), current.duration + 0.5));
+
   transport.start();
   if (withOriginal.checked && currentFile) {
     originalEl.currentTime = 0;
@@ -159,17 +207,32 @@ async function play() {
   }
   playing = true;
   listenBtn.textContent = 'Arrêter';
+  animate();
+}
+
+function onBeat(bpm) {
+  if (!playing) return;
+  window.mubirdsPlayer.beatCount += 1;
+  for (const b of birds) if (!b.muted && b.perch.bird) b.perch.bird.beat(bpm);
 }
 
 function stop() {
   const transport = Tone.getTransport();
   transport.stop();
-  if (endId !== null) transport.clear(endId);
-  endId = null;
+  for (const id of scheduled) transport.clear(id);
+  scheduled = [];
   originalEl.pause();
-  disposeVoices();
+  for (const b of birds) {
+    if (b.part) b.part.dispose();
+    if (b.sound) b.sound.dispose();
+    b.part = null;
+    b.sound = null;
+    if (b.perch.bird) b.perch.bird.idle();
+  }
+  cancelAnimationFrame(frame);
   playing = false;
   listenBtn.textContent = 'Écouter';
+  drawScores(0);
 }
 
 listenBtn.addEventListener('click', () => (playing ? stop() : play()));
@@ -183,10 +246,19 @@ withOriginal.addEventListener('change', () => {
     originalEl.pause();
   }
 });
+// Changer de sorte d'oiseaux : on reconstruit la branche.
+document.getElementById('kind').addEventListener('change', () => {
+  if (!current) return;
+  if (playing) stop();
+  buildBirds();
+});
+// La largeur des partitions suit celle de la fenêtre.
+window.addEventListener('resize', () => { if (!playing) drawScores(0); });
 
 // Accès pour les tests automatiques (Playwright).
 window.mubirdsPlayer = {
-  get voices() { return voices; },
+  get birds() { return birds; },
   get current() { return current; },
   isPlaying: () => playing,
+  beatCount: 0,
 };

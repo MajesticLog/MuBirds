@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MuBirds — des oiseaux qui rejouent ta musique</title>
   <meta name="description" content="Démo de MuScriptor : chaque instrument d'un morceau devient un oiseau qui siffle sa partie.">
+  <link rel="stylesheet" href="birds/svg-birds.css">
+  <link rel="stylesheet" href="birds/branch.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,18 +20,31 @@
   <p id="status" class="status" role="status" aria-live="polite"></p>
 
   <main>
-    <!-- Zone principale : la branche et les oiseaux (phases suivantes) -->
+    <!-- Zone principale : un oiseau par instrument sur la branche, et sous
+         chaque oiseau sa partition (voir player.js) -->
     <section id="stage" class="stage" aria-label="Les oiseaux">
-      <p class="placeholder">Les oiseaux arriveront ici.</p>
+      <p id="stage-empty" class="placeholder">Les oiseaux arriveront après l'analyse d'un morceau.</p>
+      <div id="branch" class="branch" hidden></div>
+      <div id="scores" class="scores" hidden></div>
     </section>
+    <p id="player-info" class="small center"></p>
 
-    <section class="controls" aria-label="Lecture">
+    <section id="player" class="controls" aria-label="Lecture">
       <label class="field">Morceau d'exemple
         <select id="example" disabled>
           <option>Bientôt disponible</option>
         </select>
       </label>
-      <button id="play" type="button" class="primary" disabled>Jouer</button>
+      <!-- Provisoire : résultat small ou medium, pour comparer -->
+      <span id="results" class="choice" aria-label="Résultat à écouter"></span>
+      <fieldset id="kind" class="segmented">
+        <legend class="small">Oiseaux</legend>
+        <label><input type="radio" name="kind" value="lottie" checked><span>Dessinés</span></label>
+        <label><input type="radio" name="kind" value="svg"><span>SVG</span></label>
+      </fieldset>
+      <label class="check"><input id="with-original" type="checkbox" disabled> avec l'original</label>
+      <button id="listen" type="button" class="primary" disabled>Écouter</button>
+      <audio id="original" preload="auto"></audio>
     </section>
 
     <!-- Envoi d'un morceau -->
@@ -51,20 +66,6 @@
       </label>
       <button id="send" type="submit">Analyser</button>
     </form>
-
-    <!-- Lecteur provisoire : rejoue les notes transcrites avec des sons simples -->
-    <section id="player" class="player" aria-labelledby="player-title" hidden>
-      <h2 id="player-title">Écouter la transcription</h2>
-      <p id="player-info" class="small"></p>
-      <div class="player-controls">
-        <span id="results" class="choice" aria-label="Résultat à écouter"></span>
-        <label class="check"><input id="with-original" type="checkbox"> avec le morceau original</label>
-        <button id="listen" type="button" class="primary">Écouter</button>
-      </div>
-      <p class="small">Décocher un instrument pour le faire taire.</p>
-      <ul id="tracks" class="tracks"></ul>
-      <audio id="original" preload="auto"></audio>
-    </section>
   </main>
 
   <!-- Panneau « À propos » -->
@@ -93,8 +94,17 @@
     <form method="dialog"><button type="submit">Fermer</button></form>
   </dialog>
 
+  <script src="birds/fix-export.js"></script>
+  <script src="birds/lottie-bird.js"></script>
+  <script src="birds/svg-birds-data.js"></script>
+  <script src="birds/svg-bird.js"></script>
+  <script src="birds/branch.js"></script>
+  <script src="sounds.js"></script>
+  <script src="score.js"></script>
   <script src="app.js"></script>
   <script src="player.js"></script>
+  <!-- lottie-web : lit les oiseaux dessinés (Glaxnimate). Sans bloquer la page. -->
+  <script src="https://cdn.jsdelivr.net/npm/lottie-web@5.13.0/build/player/lottie.min.js" defer></script>
   <!-- Tone.js : le son. Chargé en dernier et sans bloquer la page : l'état du
        serveur s'affiche même si le CDN est lent ; le son n'en a besoin qu'au clic. -->
   <script src="https://cdn.jsdelivr.net/npm/tone@15.1.22/build/Tone.js" defer></script>

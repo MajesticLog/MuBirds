@@ -48,14 +48,45 @@ main { max-width: 900px; margin: 0 auto; padding: 0 20px 40px; }
 .status { min-height: 1.5em; text-align: center; margin: 12px 20px; }
 .status.error { color: var(--error); }
 
-.stage {
-  min-height: 220px;
-  display: grid;
-  place-items: center;
-  border-bottom: 6px solid var(--accent);
-  border-radius: 3px;
+.stage { min-height: 220px; display: grid; align-content: end; }
+.placeholder { color: var(--muted); text-align: center; align-self: center; padding: 80px 0; border-bottom: 6px solid var(--accent); border-radius: 3px; }
+.center { text-align: center; margin-top: 8px; }
+
+/* La branche : les oiseaux alignés, pieds posés sur le bord inférieur. */
+.branch, .scores {
+  --count: 1;
+  --size: min(150px, calc((min(100vw, 900px) - 56px) / var(--count)));
+  display: flex;
+  justify-content: center;
 }
-.placeholder { color: var(--muted); }
+.branch { align-items: flex-end; border-bottom: 6px solid var(--accent); border-radius: 3px; }
+.branch[hidden], .scores[hidden] { display: none; }
+.perch {
+  width: var(--size);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Partitions : une par oiseau, juste sous la branche. */
+.scores canvas {
+  width: calc(var(--size) - 8px); /* un petit espace entre deux partitions */
+  margin: 0 4px;
+  height: 56px;
+  display: block;
+  cursor: pointer;
+}
+.scores canvas.muted { opacity: 0.6; }
+
+/* Sélecteur à deux positions (même dessin que la branche de test). */
+.segmented { display: flex; align-items: center; border: none; padding: 0; margin: 0; }
+.segmented legend { float: left; margin-right: 8px; }
+.segmented label { position: relative; }
+.segmented input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.segmented span { display: block; font-size: 14px; padding: 5px 11px; border: 1px solid var(--ink); }
+.segmented label:first-of-type span { border-radius: 10px 0 0 10px; }
+.segmented label:last-of-type span { border-radius: 0 10px 10px 0; border-left: none; }
+.segmented input:checked + span { background: var(--ink); color: var(--paper); }
+.segmented input:focus-visible + span { outline: 2px solid #3b6fd8; outline-offset: 2px; }
 
 .controls {
   display: flex;
@@ -84,16 +115,6 @@ main { max-width: 900px; margin: 0 auto; padding: 0 20px 40px; }
 .choice { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; border: none; padding: 0; margin: 0; }
 .choice legend { float: left; margin-right: 6px; }
 
-.player {
-  margin-top: 20px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 16px 20px;
-}
-.player h2 { margin: 0 0 4px; font-size: 17px; }
-.player-controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin: 12px 0; }
-.tracks { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
-.tracks li { display: flex; gap: 12px; align-items: baseline; }
 
 dialog {
   max-width: 560px;

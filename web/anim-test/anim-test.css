@@ -100,25 +100,7 @@ header h1 { font-size: 18px; margin: 0 8px 0 0; }
   -webkit-tap-highlight-color: transparent;
 }
 
-.perch .stage {
-  width: var(--size);
-  height: var(--size);
-  position: relative;
-}
-
-/* Retournement horizontal, pour que l'oiseau regarde le centre de la branche */
-.perch .flip { width: 100%; height: 100%; }
-.perch .flip.flipped { transform: scaleX(-1); }
-
-/* Variante de taille (oiseaux dessinés) : ancrée sur les pieds.
-   --feet est la hauteur des pieds dans l'image (en % depuis le haut). */
-.perch .variant {
-  width: 100%;
-  height: 100%;
-  transform-origin: 50% var(--feet, 100%);
-  transform: translateY(calc(100% - var(--feet, 100%))) scale(var(--scale, 1));
-}
-
+/* Retournement, variantes, inactif : voir ../birds/branch.css (partagé). */
 .perch .name { font-size: 12px; margin-top: 6px; opacity: 0.75; }
 .perch .state { font-size: 11px; opacity: 0.5; }
 
@@ -133,20 +115,5 @@ header h1 { font-size: 18px; margin: 0 8px 0 0; }
   width: min(180px, calc((100vw - 48px) / var(--count)));
   text-align: center;
 }
-
-/* --- Inactif : même traitement pour les deux sortes d'oiseaux ------------ */
-/* (repris des SVG de Zoé : couleurs atténuées et un « z ») */
-.perch.muted .stage { filter: saturate(0.45) brightness(1.04); opacity: 0.8; }
-.zzz {
-  position: absolute;
-  top: 6px;
-  right: 18px;
-  font-size: 18px;
-  font-weight: 700;
-  opacity: 0;
-  transition: opacity 0.3s;
-  pointer-events: none;
-}
-.perch.muted .zzz { opacity: 1; }
 
 #status { text-align: center; font-size: 14px; margin: 16px; }
