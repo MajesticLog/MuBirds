@@ -1,0 +1,12 @@
+# Rien de tout ça n'entre dans l'image du Space (le Dockerfile ne copie
+# que server/ et web/ ; cette liste évite d'envoyer le reste au constructeur).
+.git
+.venv
+node_modules
+tests
+test-results
+playwright-report
+oiseaux
+sources
+*.md
+!README.md
