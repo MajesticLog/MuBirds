@@ -10,7 +10,7 @@ test('voix d’oiseaux : chaque voix, le pic-vert et un morceau se jouent sans e
   await page.goto('/sound-test/');
   const hasAudio = await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
   test.skip(!hasAudio, "Pas d'API audio dans ce navigateur de test");
-  await expect(page.locator('#voices .row')).toHaveCount(6);
+  await expect(page.locator('#voices .row')).toHaveCount(10);
   await expect(page.locator('#tracks select').first()).toBeVisible({ timeout: 15000 });
   // Deux fois chaque bouton, vite : les notes se chevauchent.
   for (let round = 0; round < 2; round++) {

@@ -9,18 +9,100 @@
 
 const BIRD_VOICES = {
   ocarina: { label: { fr: 'Ocarina', en: 'Ocarina' }, volume: -8 },
-  'petite-ocarina': { label: { fr: 'Petite ocarina', en: 'Small ocarina' }, volume: -10 },
   'flute-soprano': { label: { fr: 'Flûte soprano', en: 'Soprano recorder' }, volume: -10 },
   'flute-alto': { label: { fr: 'Flûte alto', en: 'Alto recorder' }, volume: -9 },
   glockenspiel: { label: { fr: 'Glockenspiel', en: 'Glockenspiel' }, volume: -12 },
   sifflet: { label: { fr: 'Sifflet', en: 'Whistle' }, volume: -14, synth: true },
 };
 
+// --- Espèces : chants d'oiseaux synthétisés --------------------------------
+// Chaque note de la partition devient un petit chant centré sur sa hauteur :
+// une suite de « cris » (une sinusoïde qui glisse vite d'une hauteur à une
+// autre). Le motif dépend de l'espèce et de la durée de la note.
+// Un cri : [décalage (s), durée (s), hauteur de départ, hauteur d'arrivée
+// (en multiples de la note), force (0 à 1), durée du glissement (s)].
+
+const SPECIES = {
+  pinson: {
+    label: { fr: 'Pinson', en: 'Chaffinch' },
+    range: [74, 96], partials: [1, 0.12], volume: -13, attack: 0.003,
+    // Petits cris descendants, d'autant plus nombreux que la note est longue.
+    pattern(dur) {
+      const n = Math.max(1, Math.min(6, Math.round(dur / 0.09)));
+      return Array.from({ length: n }, (_, k) => [k * 0.085, 0.06, 1.3, 0.97, 1 - k * 0.08, 0.06]);
+    },
+  },
+  mesange: {
+    label: { fr: 'Mésange', en: 'Tit' },
+    range: [76, 96], partials: [1, 0.08], volume: -13, attack: 0.003,
+    // « Ti-tu » : la note, puis un écho plus grave ; répété si la note est longue.
+    pattern(dur) {
+      const out = [];
+      for (let t = 0; t < Math.max(dur, 0.2); t += 0.3) {
+        out.push([t, 0.08, 1.05, 1, 1, 0.03], [t + 0.12, 0.1, 0.86, 0.84, 0.75, 0.05]);
+      }
+      return out;
+    },
+  },
+  merle: {
+    label: { fr: 'Merle', en: 'Blackbird' },
+    range: [67, 91], partials: [1, 0.25, 0.08], volume: -12, attack: 0.012,
+    vibrato: [7, 0.035],
+    // Un sifflement flûté qui monte sur la note, puis tient avec un vibrato.
+    pattern(dur) { return [[0, Math.min(Math.max(dur, 0.12), 1.6), 0.88, 1, 1, 0.07]]; },
+  },
+  canari: {
+    label: { fr: 'Canari', en: 'Canary' },
+    range: [74, 98], partials: [1, 0.1], volume: -15, attack: 0.002,
+    // Un trille rapide : la note répétée vite, avec un léger battement.
+    pattern(dur) {
+      const step = 0.05;
+      const n = Math.max(1, Math.min(24, Math.round(dur / step)));
+      return Array.from({ length: n }, (_, k) => [k * step, 0.038, k % 2 ? 1.06 : 1.1, k % 2 ? 1 : 1.03, 0.9, 0.02]);
+    },
+  },
+  hibou: {
+    label: { fr: 'Hibou', en: 'Owl' },
+    range: [55, 76], partials: [1, 0.35, 0.1], volume: -9, attack: 0.04,
+    // Un « hou » doux qui retombe un peu.
+    pattern(dur) { return [[0, Math.min(Math.max(dur, 0.18), 1.2), 1.02, 0.96, 1, Math.min(Math.max(dur, 0.18), 1.2)]]; },
+  },
+};
+
+// Une voix d'espèce : 16 petits synthétiseurs utilisés chacun quand il est libre.
+function makeSpecies(name, out) {
+  const sp = SPECIES[name];
+  const vibrato = sp.vibrato ? new Tone.Vibrato(sp.vibrato[0], sp.vibrato[1]).connect(out) : null;
+  const target = vibrato || out;
+  const voices = Array.from({ length: 16 }, () => new Tone.Synth({
+    oscillator: { type: 'custom', partials: sp.partials },
+    envelope: { attack: sp.attack, decay: 0.05, sustain: 0.85, release: 0.05 },
+    volume: sp.volume,
+  }).connect(target));
+  const busyUntil = voices.map(() => 0);
+  return {
+    play(time, note) {
+      const freq = Tone.Frequency(foldPitch(note.pitch, sp.range), 'midi').toFrequency();
+      for (const [offset, len, from, to, force, glide] of sp.pattern(note.duration)) {
+        const t = time + offset;
+        let k = busyUntil.findIndex((end) => end <= t);
+        if (k < 0) k = busyUntil.indexOf(Math.min(...busyUntil));
+        busyUntil[k] = t + len + 0.08;
+        const synth = voices[k];
+        synth.frequency.cancelScheduledValues(t);
+        synth.triggerAttackRelease(freq * from, len, t, force);
+        synth.frequency.exponentialRampToValueAtTime(freq * to, t + Math.min(glide, len));
+      }
+    },
+    dispose() { voices.forEach((v) => v.dispose()); if (vibrato) vibrato.dispose(); },
+  };
+}
+
 // Voix proposée pour chaque famille d'instruments (voir FAMILY dans sounds.js).
 const VOICE_FOR_FAMILY = {
-  piano: 'glockenspiel', epiano: 'glockenspiel', mallet: 'glockenspiel', organ: 'flute-alto',
-  pluck: 'petite-ocarina', bass: 'ocarina', strings: 'flute-alto', brass: 'flute-soprano',
-  reed: 'flute-soprano', flute: 'sifflet', lead: 'petite-ocarina', pad: 'flute-alto', timpani: 'ocarina',
+  piano: 'mesange', epiano: 'mesange', mallet: 'mesange', organ: 'merle',
+  pluck: 'pinson', bass: 'hibou', strings: 'merle', brass: 'canari',
+  reed: 'canari', flute: 'merle', lead: 'pinson', pad: 'merle', timpani: 'hibou',
 };
 
 function defaultVoice(instrument) {
@@ -55,6 +137,7 @@ async function makeBirdVoice(name, base = '') {
   await loadVoiceIndex(base);
   const out = soundBus();
   if (name === 'pic-vert') return makeWoodpecker(out, base);
+  if (SPECIES[name]) return makeSpecies(name, out);
   if (BIRD_VOICES[name].synth) return makeWhistle(out);
 
   const range = voiceRange(name);

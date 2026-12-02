@@ -32,13 +32,18 @@ async function playNotes(name, notes) {
 const MELODY = [[67, 0, 0.5], [72, 0.5, 0.5], [76, 1, 0.5], [79, 1.5, 1], [76, 2.5, 0.5], [74, 3, 0.5], [72, 3.5, 0.5], [74, 4, 0.25], [76, 4.25, 0.25], [72, 4.5, 1.5]];
 const BASS = [[36, 0, 1], [43, 1, 1], [41, 2, 1], [38, 3, 0.5], [40, 3.5, 0.5], [36, 4, 2]];
 
-for (const [name, spec] of Object.entries(BIRD_VOICES)) {
+// Les espèces (chants synthétisés) d'abord, puis les instruments enregistrés.
+const ALL_VOICES = [
+  ...Object.entries(SPECIES).map(([name, sp]) => [name, sp.label.fr, 'espèce : chant synthétisé']),
+  ...Object.entries(BIRD_VOICES).map(([name, v]) => [name, v.label.fr, v.synth ? 'instrument synthétisé' : 'instrument enregistré (VCSL)']),
+];
+for (const [name, label, kind] of ALL_VOICES) {
   const row = document.createElement('div');
   row.className = 'row';
-  row.innerHTML = `<b>${spec.label.fr}</b>
+  row.innerHTML = `<b>${label}</b>
     <button class="btn" type="button" data-play="melody">Mélodie</button>
     <button class="btn" type="button" data-play="bass">Basse</button>
-    <small>${spec.synth ? 'synthétisée (Tone.js)' : 'enregistrée (VCSL)'}</small>`;
+    <small>${kind}</small>`;
   row.querySelector('[data-play="melody"]').addEventListener('click', () => playNotes(name, MELODY));
   row.querySelector('[data-play="bass"]').addEventListener('click', () => playNotes(name, BASS));
   voicesEl.appendChild(row);
@@ -84,8 +89,10 @@ async function loadResult() {
   result.tracks.forEach((t, i) => {
     const row = document.createElement('div');
     row.className = 'row';
-    const options = (t.instrument === 'drums' ? ['pic-vert'] : Object.keys(BIRD_VOICES)).concat('instrument')
-      .map((v) => `<option value="${v}"${v === choices[i] ? ' selected' : ''}>${v === 'instrument' ? 'Instrument (son actuel)' : v === 'pic-vert' ? 'Pic-vert' : BIRD_VOICES[v].label.fr}</option>`).join('');
+    const labelOf = (v) => (v === 'instrument' ? 'Instrument (son actuel)' : v === 'pic-vert' ? 'Pic-vert'
+      : (SPECIES[v] || BIRD_VOICES[v]).label.fr);
+    const options = (t.instrument === 'drums' ? ['pic-vert'] : [...Object.keys(SPECIES), ...Object.keys(BIRD_VOICES)]).concat('instrument')
+      .map((v) => `<option value="${v}"${v === choices[i] ? ' selected' : ''}>${labelOf(v)}</option>`).join('');
     row.innerHTML = `<b>${t.instrument}</b><small>${t.notes.length} notes</small><select>${options}</select>`;
     row.querySelector('select').addEventListener('change', (e) => { choices[i] = e.target.value; if (playing) { stop(); play(); } });
     tracksEl.appendChild(row);

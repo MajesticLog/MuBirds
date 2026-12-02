@@ -36,11 +36,6 @@ VOICES = {
         "notes": {n: f"StdOcarina_SusVib_{n}.wav" for n in ["A3", "C4", "D#4", "F#4", "A4", "C5"]},
         "seconds": 2.5,
     },
-    "petite-ocarina": {
-        "dir": AERO + "Ocarina, Small/",
-        "notes": {n: f"ocarina_{n}_sustain0.wav" for n in ["A#4", "C5", "D5", "E5", "F5", "G5", "G#5", "A5", "A#5", "B5"]},
-        "seconds": 2.5,
-    },
     "flute-soprano": {
         "dir": AERO + "Baroque Soprano Recorder/",
         "notes": {n: f"SopRecorder_Sus_{n}_rr1_Main.wav" for n in ["C4", "E4", "G#4", "C5", "E5", "G5", "C6"]},
