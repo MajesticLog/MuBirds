@@ -3,7 +3,7 @@
 // MuScriptor n'est pas installé en local : l'analyse doit échouer proprement.
 const fs = require('fs');
 const path = require('path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 
 const BASE = 'http://127.0.0.1:7860';
 const UPLOADS = path.join(__dirname, '.uploads', 'mubirds');

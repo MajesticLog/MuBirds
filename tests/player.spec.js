@@ -2,7 +2,7 @@
 // MuScriptor n'est pas installé en local : on donne au lecteur un petit
 // résultat fabriqué ici, au format du serveur. Ces notes n'existent que dans
 // ce test.
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 
 const BASE = 'http://127.0.0.1:7860';
 

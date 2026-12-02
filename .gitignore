@@ -22,3 +22,6 @@ tests/.uploads/
 
 # Fichiers de travail Krita : gardés sur le disque, pas dans le dépôt
 *.kra
+
+# Copie locale des bibliothèques du CDN pour les tests
+tests/.cache/

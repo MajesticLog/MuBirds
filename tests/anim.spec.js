@@ -1,6 +1,6 @@
 // Tests de la branche de test : oiseaux dessinés (Lottie) et SVG,
 // métronome, oiseaux inactifs, nombre d'oiseaux, orientation.
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 
 // Ouvre la page et relève les erreurs de console.
 async function openPage(page) {
