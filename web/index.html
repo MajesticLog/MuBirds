@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuBirds — des oiseaux qui rejouent ta musique</title>
+  <meta name="description" content="Démo de MuScriptor : chaque instrument d'un morceau devient un oiseau qui siffle sa partie.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>MuBirds</h1>
+    <p class="tagline">Chaque instrument du morceau devient un oiseau qui siffle sa partie.</p>
+    <button id="about-open" class="link" type="button" aria-haspopup="dialog">À propos</button>
+  </header>
+
+  <!-- Message d'état : réveil du serveur, analyse en cours, erreurs -->
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <main>
+    <!-- Zone principale : la branche et les oiseaux (phases suivantes) -->
+    <section id="stage" class="stage" aria-label="Les oiseaux">
+      <p class="placeholder">Les oiseaux arriveront ici.</p>
+    </section>
+
+    <section class="controls" aria-label="Lecture">
+      <label class="field">Morceau d'exemple
+        <select id="example" disabled>
+          <option>Bientôt disponible</option>
+        </select>
+      </label>
+      <button id="play" type="button" class="primary" disabled>Jouer</button>
+    </section>
+
+    <!-- Envoi d'un morceau -->
+    <form id="upload" class="upload" aria-labelledby="upload-title">
+      <h2 id="upload-title">Ou envoie ton morceau</h2>
+      <p class="small">60 secondes analysées au maximum (le début du morceau), 10 Mo au maximum.
+        Le fichier est supprimé après l'analyse.</p>
+      <input id="file" name="file" type="file" accept="audio/*" required>
+      <label class="check">
+        <input id="rights" name="rights" type="checkbox" value="oui" required>
+        Je détiens les droits sur ce morceau.
+      </label>
+      <button id="send" type="submit">Analyser</button>
+    </form>
+  </main>
+
+  <!-- Panneau « À propos » -->
+  <dialog id="about" aria-labelledby="about-title">
+    <h2 id="about-title">À propos</h2>
+    <p>MuBirds est un projet personnel construit sur un modèle ouvert. Ce n'est pas une démo officielle de Kyutai ou de Mirelo.</p>
+    <h3>Le modèle</h3>
+    <p><a href="https://github.com/muscriptor/muscriptor" target="_blank" rel="noopener">MuScriptor</a>,
+      développé par <a href="https://kyutai.org" target="_blank" rel="noopener">Kyutai</a> et
+      <a href="https://www.mirelo.ai" target="_blank" rel="noopener">Mirelo</a>, transcrit un morceau mixé
+      en une partition par instrument. MuBirds utilise la version
+      <a href="https://huggingface.co/MuScriptor/muscriptor-small" target="_blank" rel="noopener">small</a>
+      (<a href="https://arxiv.org/abs/2607.08168" target="_blank" rel="noopener">article</a>).</p>
+    <p>MuScriptor produit des notes, pas des pistes audio séparées : les oiseaux et le piano rejouent
+      ces notes. Le morceau original n'est jamais modifié.</p>
+    <h3>Limites</h3>
+    <p>Le modèle peut oublier des notes, en ajouter ou se tromper d'instrument. Pour en juger, compare
+      le morceau original, les oiseaux et la version piano.</p>
+    <h3>Licences</h3>
+    <ul>
+      <li>Code de MuBirds : MIT.</li>
+      <li>Code de MuScriptor : MIT. Poids du modèle : CC BY-NC 4.0 (pas d'usage commercial).</li>
+    </ul>
+    <h3>Morceaux d'exemple</h3>
+    <p>Crédits à venir.</p>
+    <form method="dialog"><button type="submit">Fermer</button></form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

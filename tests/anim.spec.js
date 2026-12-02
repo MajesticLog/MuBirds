@@ -8,14 +8,15 @@ async function openPage(page) {
   page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
   page.on('pageerror', (err) => errors.push(err.message));
   await page.goto('/anim-test/');
-  await expect(page.locator('#play')).toBeEnabled();
+  // 7 oiseaux Lottie à décoder : jusqu'à ~6 s dans WebKit quand tous les tests tournent en parallèle.
+  await expect(page.locator('#play')).toBeEnabled({ timeout: 15000 });
   return errors;
 }
 
 async function chooseKind(page, kind) {
   await page.locator(`input[name="kind"][value="${kind}"]`).check();
   await expect(page.locator('#branch')).toHaveAttribute('data-kind', kind);
-  await expect(page.locator('#play')).toBeEnabled();
+  await expect(page.locator('#play')).toBeEnabled({ timeout: 15000 });
 }
 
 // Les tests de son sont sautés là où il n'y a pas d'API audio

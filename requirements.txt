@@ -1,0 +1,4 @@
+# Serveur MuBirds (phase 0). MuScriptor dépend déjà de ces trois paquets.
+fastapi>=0.136.3
+uvicorn[standard]>=0.48.0
+python-multipart>=0.0.29

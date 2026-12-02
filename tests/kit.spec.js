@@ -1,0 +1,145 @@
+// Tests du kit (phase 0) : page servie par FastAPI, route /api/transcribe,
+// limites, file d'attente, suppression des fichiers.
+// Le modèle n'est pas encore branché : l'analyse doit échouer proprement.
+const fs = require('fs');
+const path = require('path');
+const { test, expect } = require('@playwright/test');
+
+const BASE = 'http://127.0.0.1:7860';
+const UPLOADS = path.join(__dirname, '.uploads', 'mubirds');
+
+// Fabrique un fichier WAV de silence (mono, 16 bits, 8 kHz) de `seconds` secondes.
+function silenceWav(seconds) {
+  const rate = 8000;
+  const dataSize = rate * seconds * 2;
+  const b = Buffer.alloc(44 + dataSize);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + dataSize, 4); b.write('WAVE', 8);
+  b.write('fmt ', 12); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34);
+  b.write('data', 36); b.writeUInt32LE(dataSize, 40);
+  return b;
+}
+
+async function openKit(page) {
+  const errors = [];
+  page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.goto(`${BASE}/`);
+  return errors;
+}
+
+// Attend la fin d'un travail et renvoie son dernier état.
+async function waitJob(request, id) {
+  let job;
+  await expect.poll(async () => {
+    job = await (await request.get(`${BASE}/api/jobs/${id}`)).json();
+    return job.status;
+  }, { timeout: 15000 }).toMatch(/done|error/);
+  return job;
+}
+
+function uploadsLeft() {
+  return fs.existsSync(UPLOADS) ? fs.readdirSync(UPLOADS) : [];
+}
+
+test('page servie par FastAPI : titre, état du serveur, à propos, sans erreur', async ({ page }) => {
+  const errors = await openKit(page);
+  await expect(page).toHaveTitle(/MuBirds/);
+  await expect(page.locator('#status')).toHaveText("L'analyse de morceaux n'est pas encore disponible. Les exemples arrivent bientôt.");
+  await page.locator('#about-open').click();
+  await expect(page.locator('#about')).toBeVisible();
+  await expect(page.locator('#about')).toContainText("pas une démo officielle");
+  await page.locator('#about button[type=submit]').click();
+  await expect(page.locator('#about')).toBeHidden();
+  // La branche de test reste accessible sur le même serveur.
+  const anim = await page.request.get(`${BASE}/anim-test/`);
+  expect(anim.status()).toBe(200);
+  expect(errors).toEqual([]);
+});
+
+test('envoi depuis la page : refusé sans la case des droits, puis message clair du serveur', async ({ page }) => {
+  const errors = await openKit(page);
+  await page.locator('#file').setInputFiles({ name: 'silence.wav', mimeType: 'audio/wav', buffer: silenceWav(2) });
+  await page.locator('#send').click();
+  // La case est « required » : le navigateur bloque l'envoi.
+  expect(await page.locator('#rights').evaluate((el) => el.validity.valueMissing)).toBe(true);
+
+  await page.locator('#rights').check();
+  await page.locator('#send').click();
+  await expect(page.locator('#status')).toHaveText(/pas encore branchée/, { timeout: 15000 });
+  await expect(page.locator('#status')).toHaveClass(/error/);
+  expect(errors).toEqual([]);
+});
+
+test.describe('API (une seule fois, dans Chromium)', () => {
+  // Ces tests parlent directement au serveur : un seul navigateur suffit.
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'tests serveur : un seul navigateur suffit');
+  });
+
+  test('santé du serveur', async ({ request }) => {
+    const health = await (await request.get(`${BASE}/api/health`)).json();
+    expect(health).toEqual({ status: 'ok', model: 'absent', max_seconds: 60, max_bytes: 10485760 });
+  });
+
+  test('sans la case des droits : 400', async ({ request }) => {
+    const r = await request.post(`${BASE}/api/transcribe`, {
+      multipart: { file: { name: 'a.wav', mimeType: 'audio/wav', buffer: silenceWav(1) } },
+    });
+    expect(r.status()).toBe(400);
+    expect((await r.json()).detail).toMatch(/droits/);
+  });
+
+  test('plus de 10 Mo : 413, et rien ne reste sur le disque', async ({ request }) => {
+    const before = uploadsLeft().length;
+    const r = await request.post(`${BASE}/api/transcribe`, {
+      multipart: { rights: 'oui', file: { name: 'big.wav', mimeType: 'audio/wav', buffer: Buffer.alloc(10 * 1024 * 1024 + 1) } },
+    });
+    expect(r.status()).toBe(413);
+    expect(uploadsLeft().length).toBe(before);
+  });
+
+  test('fichier qui n’est pas de l’audio : erreur lisible, fichier supprimé', async ({ request }) => {
+    const r = await request.post(`${BASE}/api/transcribe`, {
+      multipart: { rights: 'oui', file: { name: 'faux.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('pas du son') } },
+    });
+    expect(r.status()).toBe(202);
+    const job = await waitJob(request, (await r.json()).job);
+    expect(job).toMatchObject({ status: 'error', error: "Ce fichier n'est pas un fichier audio lisible." });
+    expect(uploadsLeft()).toEqual([]);
+  });
+
+  test('morceau de 70 s : accepté, coupé à 60 s, refus propre du modèle absent, fichier supprimé', async ({ request }) => {
+    const r = await request.post(`${BASE}/api/transcribe`, {
+      multipart: { rights: 'oui', file: { name: 'long.wav', mimeType: 'audio/wav', buffer: silenceWav(70) } },
+    });
+    expect(r.status()).toBe(202);
+    const body = await r.json();
+    expect(body.job).toMatch(/^[0-9a-f]{32}$/);
+    const job = await waitJob(request, body.job);
+    expect(job.status).toBe('error');
+    expect(job.error).toMatch(/pas encore branchée/);
+    expect(uploadsLeft()).toEqual([]);
+  });
+
+  test('file pleine : 503 « serveur occupé »', async ({ request }) => {
+    // 1 en cours + 3 en attente, puis un de trop. Les fichiers de 60 s
+    // occupent la file le temps que ffmpeg les traite.
+    const send = () => request.post(`${BASE}/api/transcribe`, {
+      multipart: { rights: 'oui', file: { name: 'x.wav', mimeType: 'audio/wav', buffer: silenceWav(60) } },
+    });
+    const responses = await Promise.all([send(), send(), send(), send(), send(), send()]);
+    const codes = responses.map((x) => x.status());
+    expect(codes).toContain(503);
+    const busy = responses.find((x) => x.status() === 503);
+    expect((await busy.json()).detail).toMatch(/occupé/);
+    // Les travaux acceptés se terminent, et tous les fichiers sont supprimés.
+    for (const x of responses.filter((y) => y.status() === 202)) await waitJob(request, (await x.json()).job);
+    expect(uploadsLeft()).toEqual([]);
+  });
+
+  test('travail inconnu : 404', async ({ request }) => {
+    const r = await request.get(`${BASE}/api/jobs/inconnu`);
+    expect(r.status()).toBe(404);
+  });
+});

@@ -1,14 +1,28 @@
 // Configuration Playwright (outil de développement, absent de la page publiée).
+const path = require('path');
 const { defineConfig, devices } = require('@playwright/test');
+
+// Sous Windows, la commande passe par cmd, qui lit « / » comme une option : chemin Windows.
+const python = process.platform === 'win32' ? path.join('.venv', 'Scripts', 'python.exe') : '.venv/bin/python';
 
 module.exports = defineConfig({
   testDir: './tests',
-  // Petit serveur local : lottie-web ne peut pas lire un JSON en file://.
-  webServer: {
-    command: 'node tests/serve.js',
-    url: 'http://127.0.0.1:8123/anim-test/',
-    reuseExistingServer: true,
-  },
+  webServer: [
+    // Petit serveur de fichiers pour la branche de test (anim.spec.js).
+    {
+      command: 'node tests/serve.js',
+      url: 'http://127.0.0.1:8123/anim-test/',
+      reuseExistingServer: true,
+    },
+    // Le vrai serveur FastAPI, comme dans le Space (kit.spec.js).
+    // Les fichiers envoyés vont dans tests/.uploads pour vérifier leur suppression.
+    {
+      command: `${python} -m uvicorn server.app:app --host 127.0.0.1 --port 7860`,
+      url: 'http://127.0.0.1:7860/api/health',
+      reuseExistingServer: true,
+      env: { MUBIRDS_UPLOAD_DIR: path.resolve(__dirname, 'tests/.uploads') },
+    },
+  ],
   use: { baseURL: 'http://127.0.0.1:8123' },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
