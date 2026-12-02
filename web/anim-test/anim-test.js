@@ -15,62 +15,79 @@ const countSelect = document.getElementById('count');
 
 // Deux modèles. Teinte moyenne du corps, mesurée sur les PNG des exports :
 // sert à viser une teinte précise quelle que soit la base (voir lottieVariants).
+// « facing » : le sens dans lequel le dessin regarde sans retournement.
 const LOTTIE_MODELS = {
-  right: { url: '../birds/greenBird.json', baseHue: 141 }, // vert, regarde à droite
-  left: { url: '../birds/redBird.json', baseHue: 33 }, // rouge, regarde à gauche
+  green: { url: '../birds/greenBird.json', baseHue: 141, facing: 'right' },
+  red: { url: '../birds/redBird.json', baseHue: 33, facing: 'left' },
 };
 // Hauteur des pieds dans l'image Lottie (en % depuis le haut), pour poser
 // les oiseaux sur la branche et ancrer le changement de taille.
-const LOTTIE_FEET = { right: '93%', left: '97%' };
+const LOTTIE_FEET = { green: '93%', red: '97%' };
 // Même chose pour les oiseaux SVG (pattes vers y = 190 sur 220).
 const SVG_FEET = '86%';
 
-// Noms d'instruments fictifs : seulement pour tester les variantes.
+// Noms fictifs des perchoirs : seulement pour la branche de test.
 const TEST_INSTRUMENTS = ['basse', 'piano', 'batterie', 'guitare', 'violon', 'flûte', 'voix'];
 
 // Teintes cibles bien espacées, à plus de 25° du vert (141) et du
 // rouge-orangé (33) des deux modèles d'origine.
 const VARIANT_HUES = [195, 235, 275, 315, 60, 355];
 
-// Petit calcul d'empreinte (FNV-1a) : transforme un nom en nombre, toujours
-// le même pour le même nom. Sert à choisir la variante sans hasard.
-function hashName(name) {
-  let h = 2166136261;
-  for (const ch of name) {
-    h ^= ch.codePointAt(0);
-    h = Math.imul(h, 16777619) >>> 0;
+// Mélange une liste au hasard (mélange de Fisher-Yates).
+function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
   }
-  return h;
+  return a;
+}
+
+// Tire au hasard n valeurs parmi deux, à peu près autant de chaque
+// (dès 2 oiseaux, les deux sont présentes), dans un ordre mélangé.
+function mixOfTwo(n, a, b) {
+  const first = Math.random() < 0.5 ? a : b;
+  const second = first === a ? b : a;
+  return shuffle(Array.from({ length: n }, (_, i) => (i % 2 === 0 ? first : second)));
+}
+
+// Oiseaux dessinés : pour chaque perchoir, un modèle (vert ou rouge) et un
+// sens (gauche ou droite), tirés au hasard à chaque chargement. Si le sens
+// voulu n'est pas celui du dessin, l'oiseau est retourné (miroir CSS).
+function lottieSpecs(n) {
+  const models = mixOfTwo(n, 'green', 'red');
+  const facings = mixOfTwo(n, 'left', 'right');
+  const variants = lottieVariants(models);
+  return models.map((model, i) => ({
+    name: TEST_INSTRUMENTS[i],
+    model,
+    facing: facings[i],
+    flipped: facings[i] !== LOTTIE_MODELS[model].facing,
+    variant: variants[i],
+  }));
 }
 
 // Variante d'un oiseau dessiné. Le premier oiseau de chaque modèle (le premier
 // vert, le premier rouge) garde ses couleurs d'origine et sa taille. Les
-// suivants : une teinte de VARIANT_HUES et une taille entre 0,8 et 1,2,
-// toutes deux tirées du nom.
-// Si la teinte est déjà prise par un autre oiseau, on prend la suivante libre.
-// (Limite : avec cette règle, un instrument peut changer de teinte selon les
-// autres instruments présents. À revoir en phase 4 avec les vrais noms.)
-function lottieVariants(names, facings) {
-  const usedHues = new Set();
+// suivants : une teinte de VARIANT_HUES (jamais deux fois la même) et une
+// taille entre 0,8 et 1,2, tirées au hasard.
+function lottieVariants(models) {
+  const hues = shuffle(VARIANT_HUES);
   const modelUsed = new Set();
-  return names.map((name, i) => {
-    if (!modelUsed.has(facings[i])) {
-      modelUsed.add(facings[i]);
+  return models.map((model) => {
+    if (!modelUsed.has(model)) {
+      modelUsed.add(model);
       return { hueRotate: 0, scale: 1 };
     }
-    const h = hashName(name);
-    let k = h % VARIANT_HUES.length;
-    while (usedHues.has(k)) k = (k + 1) % VARIANT_HUES.length;
-    usedHues.add(k);
-    const targetHue = VARIANT_HUES[k];
-    const baseHue = LOTTIE_MODELS[facings[i]].baseHue;
+    const targetHue = hues.pop();
+    const baseHue = LOTTIE_MODELS[model].baseHue;
     const hueRotate = Math.round((((targetHue - baseHue) % 360) + 360) % 360);
-    const scale = 0.8 + ((h >>> 8) % 41) / 100; // 0,80 à 1,20
+    const scale = Math.round((0.8 + Math.random() * 0.4) * 100) / 100; // 0,80 à 1,20
     return { hueRotate, scale };
   });
 }
 
-// --- Placement : chaque oiseau regarde le centre de la branche -------------
+// --- Oiseaux SVG : chacun regarde le centre de la branche ----------------
 
 // À gauche du centre, l'oiseau doit regarder à droite ; à droite du centre,
 // à gauche ; au centre (nombre impair), peu importe.
@@ -128,13 +145,10 @@ async function buildBranch() {
   playBtn.disabled = true;
   statusEl.textContent = 'Chargement des oiseaux…';
 
-  // Description de chaque perchoir : nom, sens, retournement, variante.
+  // Description de chaque perchoir : nom, modèle, sens, retournement, variante.
   let specs;
   if (kind === 'lottie') {
-    const facings = slotFacings(n).map((f) => (f === 'any' ? 'right' : f));
-    const names = TEST_INSTRUMENTS.slice(0, n);
-    const variants = lottieVariants(names, facings);
-    specs = names.map((name, i) => ({ name, facing: facings[i], flipped: false, variant: variants[i] }));
+    specs = lottieSpecs(n);
   } else {
     specs = placeSvgBirds(n).map(({ def, flipped }, i) => ({
       name: def.name, def, flipped, facing: svgBirdFacing(def), idleDelay: -i * 0.45,
@@ -152,7 +166,7 @@ async function buildBranch() {
       </div>`;
     const variantEl = el.querySelector('.variant');
     if (kind === 'lottie') {
-      variantEl.style.setProperty('--feet', LOTTIE_FEET[spec.facing]);
+      variantEl.style.setProperty('--feet', LOTTIE_FEET[spec.model]);
       variantEl.style.setProperty('--scale', spec.variant.scale);
       if (spec.variant.hueRotate) variantEl.style.filter = `hue-rotate(${spec.variant.hueRotate}deg)`;
     } else {
@@ -174,7 +188,7 @@ async function buildBranch() {
     await Promise.all(perches.map(async (perch) => {
       const holder = perch.el.querySelector('.flip');
       const bird = kind === 'lottie'
-        ? await createLottieBird(holder, LOTTIE_MODELS[perch.spec.facing].url)
+        ? await createLottieBird(holder, LOTTIE_MODELS[perch.spec.model].url)
         : createSvgBird(holder, perch.spec.def, { idleDelay: perch.spec.idleDelay });
       if (myBuild !== buildId) { bird.destroy(); return; } // branche reconstruite entre-temps
       perch.bird = bird;

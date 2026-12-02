@@ -19,3 +19,6 @@ __pycache__/
 
 # Fichiers envoyés pendant les tests
 tests/.uploads/
+
+# Fichiers de travail Krita : gardés sur le disque, pas dans le dépôt
+*.kra

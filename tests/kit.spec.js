@@ -42,10 +42,17 @@ function uploadsLeft() {
   return fs.existsSync(UPLOADS) ? fs.readdirSync(UPLOADS) : [];
 }
 
+// Le dossier des envois finit vide. On attend un peu : les tests d'envoi
+// depuis la page (4 navigateurs en parallèle) y passent aussi brièvement.
+async function expectUploadsEmpty() {
+  await expect.poll(uploadsLeft, { timeout: 15000 }).toEqual([]);
+}
+
 test('page servie par FastAPI : titre, état du serveur, à propos, sans erreur', async ({ page }) => {
   const errors = await openKit(page);
   await expect(page).toHaveTitle(/MuBirds/);
-  await expect(page.locator('#status')).toHaveText("L'analyse de morceaux n'est pas encore disponible. Les exemples arrivent bientôt.");
+  // 15 s : sous la charge des 4 navigateurs de test, /api/health a déjà mis plus de 5 s.
+  await expect(page.locator('#status')).toHaveText("L'analyse de morceaux n'est pas encore disponible. Les exemples arrivent bientôt.", { timeout: 15000 });
   await page.locator('#about-open').click();
   await expect(page.locator('#about')).toBeVisible();
   await expect(page.locator('#about')).toContainText("pas une démo officielle");
@@ -72,6 +79,8 @@ test('envoi depuis la page : refusé sans la case des droits, puis message clair
 });
 
 test.describe('API (une seule fois, dans Chromium)', () => {
+  // L'un après l'autre : ils partagent le dossier des envois, qu'ils comptent.
+  test.describe.configure({ mode: 'serial' });
   // Ces tests parlent directement au serveur : un seul navigateur suffit.
   test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'tests serveur : un seul navigateur suffit');
@@ -91,12 +100,11 @@ test.describe('API (une seule fois, dans Chromium)', () => {
   });
 
   test('plus de 10 Mo : 413, et rien ne reste sur le disque', async ({ request }) => {
-    const before = uploadsLeft().length;
     const r = await request.post(`${BASE}/api/transcribe`, {
       multipart: { rights: 'oui', file: { name: 'big.wav', mimeType: 'audio/wav', buffer: Buffer.alloc(10 * 1024 * 1024 + 1) } },
     });
     expect(r.status()).toBe(413);
-    expect(uploadsLeft().length).toBe(before);
+    await expectUploadsEmpty();
   });
 
   test('fichier qui n’est pas de l’audio : erreur lisible, fichier supprimé', async ({ request }) => {
@@ -106,7 +114,7 @@ test.describe('API (une seule fois, dans Chromium)', () => {
     expect(r.status()).toBe(202);
     const job = await waitJob(request, (await r.json()).job);
     expect(job).toMatchObject({ status: 'error', error: "Ce fichier n'est pas un fichier audio lisible." });
-    expect(uploadsLeft()).toEqual([]);
+    await expectUploadsEmpty();
   });
 
   test('morceau de 70 s : accepté, coupé à 60 s, refus propre du modèle absent, fichier supprimé', async ({ request }) => {
@@ -119,7 +127,7 @@ test.describe('API (une seule fois, dans Chromium)', () => {
     const job = await waitJob(request, body.job);
     expect(job.status).toBe('error');
     expect(job.error).toMatch(/pas encore branchée/);
-    expect(uploadsLeft()).toEqual([]);
+    await expectUploadsEmpty();
   });
 
   test('file pleine : 503 « serveur occupé »', async ({ request }) => {
@@ -135,7 +143,7 @@ test.describe('API (une seule fois, dans Chromium)', () => {
     expect((await busy.json()).detail).toMatch(/occupé/);
     // Les travaux acceptés se terminent, et tous les fichiers sont supprimés.
     for (const x of responses.filter((y) => y.status() === 202)) await waitJob(request, (await x.json()).job);
-    expect(uploadsLeft()).toEqual([]);
+    await expectUploadsEmpty();
   });
 
   test('travail inconnu : 404', async ({ request }) => {

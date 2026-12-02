@@ -44,28 +44,57 @@ test('7 oiseaux dessinés au repos (idle 0–60 en boucle), sans erreur', async 
   expect(errors).toEqual([]);
 });
 
-test('oiseaux dessinés : vert à gauche, rouge à droite, couleurs d’origine pour le premier de chaque modèle', async ({ page }) => {
-  const errors = await openPage(page);
-  const info = await page.evaluate(() => window.birdTest.perches.map((p) => ({
-    name: p.name, facing: p.spec.facing, hue: p.spec.variant.hueRotate, scale: p.spec.variant.scale,
+// Relevé des oiseaux dessinés : modèle, sens affiché, retournement, variante.
+function lottieInfo(page) {
+  return page.evaluate(() => window.birdTest.perches.map((p) => ({
+    model: p.spec.model, facing: p.spec.facing, flipped: p.spec.flipped,
+    hue: p.spec.variant.hueRotate, scale: p.spec.variant.scale,
+    domFlipped: p.el.querySelector('.flip').classList.contains('flipped'),
   })));
-  expect(info.map((b) => b.facing)).toEqual(['right', 'right', 'right', 'right', 'left', 'left', 'left']);
-  expect(info[0]).toMatchObject({ name: 'basse', hue: 0, scale: 1 }); // premier vert
-  expect(info[4]).toMatchObject({ name: 'violon', hue: 0, scale: 1 }); // premier rouge
-  for (const b of info.filter((_, i) => i !== 0 && i !== 4)) {
-    expect(b.hue).not.toBe(0);
-    expect(b.scale).toBeGreaterThanOrEqual(0.8);
-    expect(b.scale).toBeLessThanOrEqual(1.2);
+}
+
+// Règles du tirage, vraies quel que soit le hasard.
+function checkLottieDraw(info) {
+  const count = (key, value) => info.filter((b) => b[key] === value).length;
+  // Autant de verts que de rouges (à un près), pareil pour les sens.
+  expect(Math.abs(count('model', 'green') - count('model', 'red'))).toBeLessThanOrEqual(1);
+  expect(Math.abs(count('facing', 'left') - count('facing', 'right'))).toBeLessThanOrEqual(1);
+  for (const b of info) {
+    // Le vert regarde à droite, le rouge à gauche : retourné si le sens diffère.
+    const natural = b.model === 'green' ? 'right' : 'left';
+    expect(b.flipped).toBe(b.facing !== natural);
+    expect(b.domFlipped).toBe(b.flipped);
   }
-  // Teintes toutes différentes entre variantes.
+  // Le premier de chaque modèle garde ses couleurs ; les autres sont des variantes.
+  for (const model of ['green', 'red']) {
+    const ofModel = info.filter((b) => b.model === model);
+    if (!ofModel.length) continue;
+    expect(ofModel[0]).toMatchObject({ hue: 0, scale: 1 });
+    for (const b of ofModel.slice(1)) {
+      expect(b.hue).not.toBe(0);
+      expect(b.scale).toBeGreaterThanOrEqual(0.8);
+      expect(b.scale).toBeLessThanOrEqual(1.2);
+    }
+  }
   const hues = info.filter((b) => b.hue !== 0).map((b) => b.hue);
   expect(new Set(hues).size).toBe(hues.length);
+}
 
-  // Même résultat au rechargement (variantes tirées du nom, pas du hasard).
-  await page.reload();
-  await expect(page.locator('#play')).toBeEnabled();
-  const again = await page.evaluate(() => window.birdTest.perches.map((p) => p.spec.variant));
-  expect(again).toEqual(info.map((b) => ({ hueRotate: b.hue, scale: b.scale })));
+test('oiseaux dessinés : modèles et sens mélangés au hasard, différents à chaque chargement', async ({ page }) => {
+  const errors = await openPage(page);
+  const layouts = new Set();
+  for (let i = 0; i < 4; i++) {
+    if (i > 0) {
+      await page.reload();
+      await expect(page.locator('#play')).toBeEnabled({ timeout: 15000 });
+    }
+    const info = await lottieInfo(page);
+    expect(info).toHaveLength(7);
+    checkLottieDraw(info);
+    layouts.add(JSON.stringify(info.map((b) => [b.model, b.facing])));
+  }
+  // 4 tirages de 7 oiseaux : au moins deux dispositions différentes.
+  expect(layouts.size).toBeGreaterThan(1);
   expect(errors).toEqual([]);
 });
 
@@ -87,13 +116,16 @@ test('oiseaux SVG : 7 oiseaux, tournés vers le centre (Olive retourné)', async
   expect(errors).toEqual([]);
 });
 
-test('nombre d’oiseaux : 2 oiseaux = un vert et un rouge d’origine ; aller-retour entre modes', async ({ page }) => {
+test('nombre d’oiseaux : 2 oiseaux = un vert et un rouge, sens opposés ; aller-retour entre modes', async ({ page }) => {
   const errors = await openPage(page);
   await page.locator('#count').selectOption('2');
   await expect(page.locator('#branch .perch')).toHaveCount(2);
   await expect(page.locator('#play')).toBeEnabled();
-  const two = await page.evaluate(() => window.birdTest.perches.map((p) => [p.spec.facing, p.spec.variant.hueRotate]));
-  expect(two).toEqual([['right', 0], ['left', 0]]);
+  const two = await lottieInfo(page);
+  checkLottieDraw(two);
+  expect(two.map((b) => b.model).sort()).toEqual(['green', 'red']);
+  expect(two.map((b) => b.facing).sort()).toEqual(['left', 'right']);
+  expect(two.every((b) => b.hue === 0 && b.scale === 1)).toBe(true);
 
   // Plusieurs bascules rapides : à la fin, le bon nombre d'animations Lottie.
   for (const kind of ['svg', 'lottie', 'svg', 'lottie']) await page.locator(`input[name="kind"][value="${kind}"]`).check();
