@@ -13,6 +13,10 @@ module.exports = defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    // Simulation mobile avec audio (Chromium, écran et tactile d'un Pixel 7).
+    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
+    // Simulation iPhone : WebKit de Playwright sous Windows n'a pas d'API audio,
+    // les tests de son y sont sautés.
     { name: 'iphone-webkit', use: { ...devices['iPhone 13'] } },
   ],
 });
