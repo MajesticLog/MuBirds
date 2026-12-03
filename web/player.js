@@ -129,6 +129,10 @@ async function buildBirds() {
   scoresEl.innerHTML = '';
   birds = tracks.map((t, i) => {
     const perch = perches[i];
+    // L'instrument de la partition, devant l'oiseau, du côté où il regarde
+    // (le dessin d'origine regarde à gauche ou à droite ; il peut être retourné).
+    const looks = perch.spec.flipped ? (perch.spec.facing === 'left' ? 'right' : 'left') : perch.spec.facing;
+    addInstrument(perch.el.querySelector('.stage'), t.track.instrument, looks);
     const canvas = document.createElement('canvas');
     canvas.title = t.track.instrument;
     canvas.style.setProperty('--bird-color', perch.spec.color);

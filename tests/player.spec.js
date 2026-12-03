@@ -83,6 +83,21 @@ test('oiseaux SVG seulement : ni bouton de style, ni lottie-web', async ({ page 
   expect(errors).toEqual([]);
 });
 
+test('chaque oiseau tient l’instrument de sa partition, tourné du côté où il regarde', async ({ page }) => {
+  const errors = await openPage(page);
+  await sendResults(page, fakeResult('small', [PIANO, DRUMS, VIOLIN, track('instrument_inconnu', 3)]));
+  await expect(page.locator('#listen')).toBeEnabled({ timeout: 15000 });
+  // Instrument inconnu : pas de dessin, l'oiseau chante seul.
+  await expect(page.locator('#perches .perch')).toHaveCount(4);
+  const arts = await page.locator('#perches .perch').evaluateAll((els) => els.map((el) => el.querySelector('.instrument')?.dataset.art || null));
+  expect(arts).toEqual(['piano', 'drums', 'violin', null]);
+  // L'instrument est du côté où l'oiseau regarde (vers le centre : à droite pour le 1er, à gauche pour le dernier).
+  const sides = await page.locator('#perches .instrument').evaluateAll((els) => els.map((el) => el.classList.contains('left') ? 'left' : 'right'));
+  expect(sides[0]).toBe('right');
+  expect(sides[2]).toBe('left');
+  expect(errors).toEqual([]);
+});
+
 test('un oiseau ne danse que pendant les temps où sa partition a des notes', async ({ page }) => {
   await openPage(page);
   const r = await page.evaluate(() => {
@@ -162,7 +177,7 @@ test('analyse : l’œuf, la file d’attente puis un point par morceau de 5 s, 
   expect(errors).toEqual([]);
 });
 
-test('formulaire : la taille choisie avec l'interrupteur est envoyée au serveur', async ({ page }) => {
+test('formulaire : la taille choisie avec l’interrupteur est envoyée au serveur', async ({ page }) => {
   // Chromium ne montre pas le corps d'un envoi de fichier : on note, dans la
   // page, le champ « model » du formulaire au moment de l'envoi.
   await page.addInitScript(() => {
