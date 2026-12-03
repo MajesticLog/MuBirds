@@ -256,7 +256,7 @@ html[lang="fr"] [data-lang="en"], html[lang="en"] [data-lang="fr"] { display: no
   .model-anim:not([data-phase="whole"]) .block { margin: 0 2px; border-radius: 10px; }
 }
 .model-anim .zoom {
-  position: relative; height: 112px; margin-top: 22px; border-radius: 26px; background: var(--card);
+  position: relative; height: 132px; margin-top: 22px; border-radius: 26px; background: var(--card);
   box-shadow: 0 14px 40px rgba(43, 42, 58, 0.14);
   opacity: 0; transform: translateY(10px) scale(0.85); transform-origin: var(--tail, 50%) 0;
   transition: opacity 0.25s, transform 0.45s var(--spring);
@@ -273,18 +273,23 @@ html[lang="fr"] [data-lang="en"], html[lang="en"] [data-lang="fr"] { display: no
 }
 .model-anim .zoom-wave i { width: 6px; height: calc(var(--h) * 100%); min-height: 8px; border-radius: 99px; background: var(--deep); }
 .model-anim[data-phase="split"] .zoom-wave { opacity: 0; transform: scaleY(0.2); }
-/* … puis les partitions qui en sortent, côte à côte comme sous les oiseaux */
-.model-anim .lanes { position: absolute; inset: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+/* … puis les partitions qui en sortent : des bandes empilées, sur toute la
+   durée du bloc, pour dire que les instruments jouent en même temps. Elles
+   partent du milieu (là où était le son) et s'écartent. */
+.model-anim .lanes { position: absolute; inset: 14px 16px; display: grid; grid-template-rows: repeat(4, 1fr); gap: 6px; }
 .model-anim .lane {
-  position: relative; border-radius: 14px; overflow: hidden;
+  position: relative; border-radius: 10px; overflow: hidden;
   background: color-mix(in srgb, var(--c) 16%, transparent);
-  opacity: 0; transform: scale(0.6) translateY(12px);
-  transition: opacity 0.25s, transform 0.5s var(--spring);
+  opacity: 0; transform: translateY(calc((1.5 - var(--k)) * 100%)) scaleY(0.4);
+  transition: opacity 0.25s, transform 0.55s var(--spring);
 }
-.model-anim .lane::after { /* le curseur, comme sur les partitions */
-  content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 1.5px; background: var(--deep); opacity: 0.5;
+.model-anim[data-phase="split"] .lane { opacity: 1; transform: none; transition-delay: calc(var(--k) * 0.06s + 0.15s); }
+/* Un seul curseur à travers toutes les bandes : le même instant pour tous */
+.model-anim .lanes::after {
+  content: ''; position: absolute; top: -4px; bottom: -4px; left: 50%; width: 2px; border-radius: 2px;
+  background: var(--deep); opacity: 0; transition: opacity 0.3s 0.5s;
 }
-.model-anim[data-phase="split"] .lane { opacity: 1; transform: none; transition-delay: calc(var(--k) * 0.1s + 0.15s); }
+.model-anim[data-phase="split"] .lanes::after { opacity: 0.5; }
 .model-anim .lane b { position: absolute; height: 4px; background: var(--c); opacity: 0.55; }
 .model-anim .lane b.on { opacity: 1; }
 .analysis-text { font-family: var(--title); font-weight: 700; font-size: 22px; color: var(--deep); margin: 16px 0 4px; }

@@ -100,15 +100,15 @@ const modelAnim = (() => {
   }
 
   // Pistes illustratives, dessinées comme les partitions sous les oiseaux :
-  // une carte teintée, des notes en traits fins, le curseur au milieu.
+  // une bande teintée par instrument, des notes en traits fins.
   function lanes() {
     return LANE_COLORS.map((c, k) => {
       const notes = [];
       let x = 4 + Math.random() * 10;
       while (x < 90) {
-        const w = 8 + Math.random() * 18;
+        const w = 5 + Math.random() * 14;
         const strong = Math.random() < 0.4 ? ' class="on"' : '';
-        notes.push(`<b${strong} style="left:${x.toFixed(1)}%;width:${w.toFixed(1)}%;top:${(14 + Math.random() * 62).toFixed(0)}%"></b>`);
+        notes.push(`<b${strong} style="left:${x.toFixed(1)}%;width:${w.toFixed(1)}%;top:${(22 + Math.random() * 44).toFixed(0)}%"></b>`);
         x += w + 3 + Math.random() * 10;
       }
       return `<div class="lane" style="--c:${c};--k:${k}">${notes.join('')}</div>`;
