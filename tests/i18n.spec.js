@@ -13,8 +13,8 @@ test.describe('navigateur en anglais', () => {
     page.on('pageerror', (err) => errors.push(err.message));
     await page.goto(`${BASE}/`);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('.tag')).toHaveText('One bird, one tune.');
-    await expect(page).toHaveTitle(/birds that play your music back/);
+    await expect(page.locator('.intro span:visible')).toHaveText('Just playing around with MuScriptor, an open music transcription model: each instrument becomes a bird.');
+    await expect(page).toHaveTitle(/playing around with MuScriptor/);
     await expect(page.locator('#lang-btn')).toHaveText('FR');
     await expect(page.locator('#open-examples')).toHaveAttribute('data-tip', 'Example songs');
     await expect(page.locator('#model-btn')).toHaveAttribute('data-tip', /^Small model: fast/);
@@ -28,7 +28,7 @@ test.describe('navigateur en anglais', () => {
     await expect(page.locator('#status')).toHaveText('Choose an audio file.');
     // À propos : seulement le bloc anglais.
     await page.locator('#about-open').click();
-    await expect(page.locator('#about')).toContainText('not an official Kyutai or Mirelo demo');
+    await expect(page.locator('#about')).toContainText('just playing around with MuScriptor');
     await expect(page.locator('#about [data-lang="fr"]')).toBeHidden();
     await expect(page.locator('#credits')).toContainText('license');
     await page.keyboard.press('Escape');
@@ -36,13 +36,13 @@ test.describe('navigateur en anglais', () => {
     // Passage en français.
     await page.locator('#lang-btn').click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-    await expect(page.locator('.tag')).toHaveText('Un oiseau, un air.');
+    await expect(page.locator('.intro span:visible')).toHaveText('Petit test perso pour découvrir MuScriptor, un modèle ouvert de transcription musicale : chaque instrument devient un oiseau.');
     await expect(page.locator('#lang-btn')).toHaveText('EN');
     await expect(page.locator('#open-examples')).toHaveAttribute('data-tip', "Morceaux d'exemple");
     // Le choix est retenu au rechargement.
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-    await expect(page.locator('.tag')).toHaveText('Un oiseau, un air.');
+    await expect(page.locator('.intro span:visible')).toHaveText('Petit test perso pour découvrir MuScriptor, un modèle ouvert de transcription musicale : chaque instrument devient un oiseau.');
     expect(errors).toEqual([]);
   });
 

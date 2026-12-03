@@ -51,8 +51,10 @@ async function expectUploadsEmpty() {
 test('page servie par FastAPI : écran de repos, état du serveur, à propos, sans erreur', async ({ page }) => {
   const errors = await openKit(page);
   await expect(page).toHaveTitle(/MuBirds/);
-  // Au repos : le titre et les 4 boutons ; ni oiseaux, ni bulle, ni message.
-  await expect(page.locator('h1')).toHaveText('MuBirds');
+  // Au repos : pas de grand titre, la ligne d'intro qui cite MuScriptor, les 4 boutons ; ni oiseaux, ni bulle, ni message.
+  await expect(page.locator('h1')).toHaveCount(0);
+  await expect(page.locator('.intro')).toContainText('Petit test perso pour découvrir MuScriptor');
+  await expect(page.locator('.intro a:visible')).toHaveAttribute('href', 'https://github.com/muscriptor/muscriptor');
   await expect(page.locator('.dock .ib')).toHaveCount(4);
   await expect(page.locator('#scene-birds')).toBeHidden();
   await expect(page.locator('#analysis')).toBeHidden();
@@ -67,7 +69,7 @@ test('page servie par FastAPI : écran de repos, état du serveur, à propos, sa
   await page.locator('#about-open').click();
   await expect(page.locator('#about')).toBeVisible();
   await expect(page.locator('#upload')).toBeHidden();
-  await expect(page.locator('#about')).toContainText('pas une démo officielle');
+  await expect(page.locator('#about')).toContainText('petit test perso pour découvrir MuScriptor');
   await page.locator('#about button[type=submit]').click();
   await expect(page.locator('#about')).toBeHidden();
   // La branche de test reste accessible sur le même serveur.

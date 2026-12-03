@@ -11,8 +11,7 @@
 
 const STRINGS = {
   fr: {
-    'page.title': 'MuBirds — des oiseaux qui rejouent ta musique',
-    'tagline': 'Un oiseau, un air.',
+    'page.title': 'MuBirds · petit test avec MuScriptor',
     'about': 'À propos',
     'lang.switch': 'English',
     'nav': 'Commandes',
@@ -73,8 +72,7 @@ const STRINGS = {
     'close': 'Fermer',
   },
   en: {
-    'page.title': 'MuBirds — birds that play your music back',
-    'tagline': 'One bird, one tune.',
+    'page.title': 'MuBirds · playing around with MuScriptor',
     'about': 'About',
     'lang.switch': 'Français',
     'nav': 'Controls',
