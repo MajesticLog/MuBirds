@@ -1,4 +1,4 @@
-// Page MuBirds : état de la page, les 4 boutons et leurs bulles, envoi d'un
+// Page MuBirds : état de la page, les boutons du bas et leurs bulles, envoi d'un
 // morceau et suivi de l'analyse (l'œuf), panneau « à propos ».
 // Le lecteur (oiseaux, partitions, son) est dans player.js ; les exemples dans examples.js.
 //
@@ -19,7 +19,6 @@ const uploadNote = document.getElementById('upload-note');
 const examplesBubble = document.getElementById('examples-bubble');
 const examplesBtn = document.getElementById('open-examples');
 const uploadBtn = document.getElementById('open-upload');
-const kindBtn = document.getElementById('kind-btn');
 const modelBtn = document.getElementById('model-btn');
 
 const MAX_BYTES = 10 * 1024 * 1024; // même limite que le serveur
@@ -83,19 +82,7 @@ document.addEventListener('click', (event) => {
 });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeBubbles(); });
 
-// --- Style d'oiseaux et taille du modèle -----------------------------------
-
-function updateKindLabel() {
-  const kind = kindBtn.dataset.kind;
-  kindBtn.dataset.tip = t(`kind.${kind}`);
-  kindBtn.setAttribute('aria-label', t(`kind.aria.${kind}`));
-}
-kindBtn.addEventListener('click', () => {
-  closeBubbles();
-  kindBtn.dataset.kind = kindBtn.dataset.kind === 'lottie' ? 'svg' : 'lottie';
-  updateKindLabel();
-  window.dispatchEvent(new CustomEvent('mubirds:kind', { detail: kindBtn.dataset.kind }));
-});
+// --- Taille du modèle ----------------------------------------------------------
 
 let modelStates = {}; // état de chaque taille, donné par le serveur
 const STATE_KEY = { chargement: 'model.loading', erreur: 'model.error' };
@@ -232,7 +219,6 @@ langBtn.addEventListener('click', () => setLang(lang === 'fr' ? 'en' : 'fr'));
 // Textes que ce fichier gère lui-même, refaits à chaque changement de langue.
 window.addEventListener('mubirds:lang', () => {
   langBtn.textContent = lang === 'fr' ? 'EN' : 'FR';
-  updateKindLabel();
   updateModelTip();
   chooseFile(chosenFile);
   showHealth();

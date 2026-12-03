@@ -72,19 +72,14 @@ test('au-delà de 7 instruments : les 7 qui ont le plus de notes', async ({ page
   expect(errors).toEqual([]);
 });
 
-test('oiseaux SVG par défaut ; passage aux dessinés et retour', async ({ page }) => {
+test('oiseaux SVG seulement : ni bouton de style, ni lottie-web', async ({ page }) => {
   const errors = await openPage(page);
+  await expect(page.locator('#kind-btn')).toHaveCount(0);
   await sendResults(page, fakeResult('small', [PIANO, DRUMS, VIOLIN]));
   await expect(page.locator('#listen')).toBeEnabled({ timeout: 15000 });
   await expect(page.locator('#perches .perch svg.bird')).toHaveCount(3);
   await expect(page.locator('#scores canvas')).toHaveCount(3);
-  await page.locator('#kind-btn').click();
-  await expect(page.locator('#listen')).toBeEnabled({ timeout: 15000 });
-  await expect(page.locator('#perches .perch svg.bird')).toHaveCount(0);
-  expect(await page.evaluate(() => lottie.getRegisteredAnimations().length)).toBe(3);
-  await page.locator('#kind-btn').click();
-  await expect(page.locator('#perches .perch svg.bird')).toHaveCount(3);
-  expect(await page.evaluate(() => lottie.getRegisteredAnimations().length)).toBe(0);
+  expect(await page.evaluate(() => typeof window.lottie)).toBe('undefined');
   expect(errors).toEqual([]);
 });
 
@@ -99,17 +94,25 @@ test('un oiseau ne danse que pendant les temps où sa partition a des notes', as
   expect(r).toEqual([true, false, false, true, false]);
 });
 
-test('lecture : danse sur les temps, clic pour faire taire, style changé sans couper, arrêt seul', async ({ page }) => {
+test('lecture : danse sur les temps, clic pour faire taire, arrêt seul', async ({ page }) => {
   const errors = await openPage(page);
   const hasAudio = await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
   test.skip(!hasAudio, "Pas d'API audio dans ce navigateur de test");
   // Le violon joue de 0,2 à 1,2 s seulement, le piano jusqu'à 1 s, la batterie jusqu'à 1 s.
   await sendResults(page, fakeResult('small', [PIANO, DRUMS, VIOLIN]));
   await expect(page.locator('#listen')).toBeEnabled({ timeout: 15000 });
-  // Oiseaux dessinés pour ce test : leur segment d'animation (idle / beat) se lit directement.
-  await page.locator('#kind-btn').click();
-  await expect(page.locator('#listen')).toBeEnabled({ timeout: 15000 });
-  await expect.poll(() => page.evaluate(() => window.mubirdsPlayer.birds.length && window.mubirdsPlayer.birds.every((b) => b.perch.bird && b.perch.bird.kind === 'lottie'))).toBe(true);
+  // On note le dernier ordre reçu par chaque oiseau (beat ou idle) pour savoir s'il danse.
+  await page.evaluate(() => {
+    window.lastOrder = [];
+    window.mubirdsPlayer.birds.forEach((b, i) => {
+      const bird = b.perch.bird;
+      window.lastOrder[i] = 'idle';
+      const beat = bird.beat.bind(bird);
+      const idle = bird.idle.bind(bird);
+      bird.beat = (bpm) => { window.lastOrder[i] = 'beat'; beat(bpm); };
+      bird.idle = () => { window.lastOrder[i] = 'idle'; idle(); };
+    });
+  });
   await page.waitForFunction(() => window.Tone, null, { timeout: 15000 }); // chargé sans bloquer la page
 
   // La batterie se tait avant la lecture : clic sur sa partition.
@@ -119,18 +122,12 @@ test('lecture : danse sur les temps, clic pour faire taire, style changé sans c
   await expect(page.locator('#listen')).toHaveClass(/playing/);
   expect(await page.evaluate(() => window.mubirdsPlayer.tracks.map((t) => t.part.mute))).toEqual([false, true, false]);
 
-  // Temps à 0,5 s : le piano et le violon dansent (segment beat), la batterie muette reste au repos.
+  // Temps à 0,5 s : le piano et le violon dansent, la batterie muette reste au repos.
   await expect.poll(() => page.evaluate(() => window.mubirdsPlayer.beatCount), { timeout: 5000 }).toBeGreaterThanOrEqual(1);
-  expect(await page.evaluate(() => window.mubirdsPlayer.birds.map((b) => b.perch.bird.anim.firstFrame))).toEqual([61, 0, 61]);
-  // Après 1,5 s plus personne ne joue : retour au repos (segment idle 0–60) sans arrêter la musique.
-  await expect.poll(() => page.evaluate(() => window.mubirdsPlayer.birds.map((b) => b.perch.bird.anim.firstFrame)), { timeout: 5000 }).toEqual([0, 0, 0]);
+  expect(await page.evaluate(() => window.lastOrder)).toEqual(['beat', 'idle', 'beat']);
+  // Après 1,5 s plus personne ne joue : retour au repos sans arrêter la musique.
+  await expect.poll(() => page.evaluate(() => window.lastOrder), { timeout: 5000 }).toEqual(['idle', 'idle', 'idle']);
   expect(await page.evaluate(() => window.mubirdsPlayer.isPlaying())).toBe(true);
-
-  // Changer de style d'oiseaux pendant la lecture : la musique continue, l'oiseau muet le reste.
-  await page.locator('#kind-btn').click();
-  await expect(page.locator('#perches .perch svg.bird')).toHaveCount(3);
-  expect(await page.evaluate(() => window.mubirdsPlayer.isPlaying())).toBe(true);
-  expect(await page.evaluate(() => window.mubirdsPlayer.tracks.map((t) => !!t.part))).toEqual([true, true, true]);
   await expect(page.locator('#perches .perch').nth(1)).toHaveClass(/muted/);
   // Le résultat dure 4 s : le lecteur s'arrête seul.
   await expect(page.locator('#listen')).not.toHaveClass(/playing/, { timeout: 8000 });

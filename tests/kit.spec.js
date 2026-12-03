@@ -51,11 +51,11 @@ async function expectUploadsEmpty() {
 test('page servie par FastAPI : écran de repos, état du serveur, à propos, sans erreur', async ({ page }) => {
   const errors = await openKit(page);
   await expect(page).toHaveTitle(/MuScriptor · Birds demo/);
-  // Au repos : le titre, la ligne qui présente MuScriptor, les 4 boutons ; ni oiseaux, ni bulle, ni message.
+  // Au repos : le titre, la ligne qui présente MuScriptor, les 3 boutons ; ni oiseaux, ni bulle, ni message.
   await expect(page.locator('h1')).toHaveText('MuScriptor');
   await expect(page.locator('.intro span:visible')).toContainText('Birds demo · un projet perso avec le modèle de transcription musicale de Kyutai et Mirelo');
   await expect(page.locator('.intro a:visible')).toHaveAttribute('href', 'https://github.com/muscriptor/muscriptor');
-  await expect(page.locator('.dock .ib')).toHaveCount(4);
+  await expect(page.locator('.dock .ib')).toHaveCount(3);
   await expect(page.locator('#scene-birds')).toBeHidden();
   await expect(page.locator('#analysis')).toBeHidden();
   await expect(page.locator('.bubble')).toHaveCount(2);
@@ -86,11 +86,6 @@ test('les bulles : une seule ouverte à la fois ; l’oiseau et le robot les fer
   await page.locator('#open-upload').click();
   await expect(page.locator('#examples-bubble')).toBeHidden();
   await expect(page.locator('#upload')).toBeVisible();
-  // Oiseaux SVG par défaut ; le bouton passe aux oiseaux dessinés.
-  await expect(page.locator('#kind-btn')).toHaveAttribute('data-kind', 'svg');
-  await page.locator('#kind-btn').click();
-  await expect(page.locator('#upload')).toBeHidden();
-  await expect(page.locator('#kind-btn')).toHaveAttribute('data-kind', 'lottie');
   await page.locator('#open-examples').click();
   await page.locator('#model-btn').click();
   await expect(page.locator('#examples-bubble')).toBeHidden();

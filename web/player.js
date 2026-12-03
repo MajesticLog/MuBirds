@@ -77,10 +77,6 @@ function showInfo() {
   infoEl.textContent = `${title}${sizeOf(r)} · ${tempo} · ${t(n > 1 ? 'info.instrumentsPlural' : 'info.instruments', { n })}${more}${noNotes}`;
 }
 
-function selectedKind() {
-  return document.getElementById('kind-btn').dataset.kind;
-}
-
 // Les pistes qui deviennent des oiseaux : au plus 7, celles qui ont le plus
 // de notes, dans l'ordre du résultat.
 function shownTracks(r) {
@@ -115,12 +111,9 @@ async function buildBirds() {
   if (!playing) listenBtn.disabled = true;
   if (!tracks.length) return; // la ligne d'info le dit déjà
 
-  const kind = selectedKind();
-  if (kind === 'lottie') await waitFor(() => window.lottie); // lottie-web se charge sans bloquer la page
-  if (myBuild !== buildId) return;
   const names = tracks.map((t) => t.track.instrument);
-  // Les oiseaux viennent au hasard, quel que soit l'instrument.
-  const specs = kind === 'lottie' ? lottieSpecs(names) : svgSpecs(names.length, { names, random: true });
+  // Les oiseaux (SVG) viennent au hasard, quel que soit l'instrument.
+  const specs = svgSpecs(names.length, { names, random: true });
   scoresEl.style.setProperty('--count', tracks.length);
 
   let perches;
@@ -156,14 +149,6 @@ function clearBirds() {
   birds = [];
   perchesEl.innerHTML = '';
   scoresEl.innerHTML = '';
-}
-
-// Attend qu'une condition soit vraie (une bibliothèque chargée, par exemple).
-function waitFor(check) {
-  return new Promise((resolve) => {
-    const tick = () => (check() ? resolve() : setTimeout(tick, 50));
-    tick();
-  });
 }
 
 // --- Bulle d'aide ------------------------------------------------------------
@@ -309,9 +294,6 @@ function stop() {
 }
 
 listenBtn.addEventListener('click', () => (playing ? stop() : play()));
-// Changer de style d'oiseaux : on refait les oiseaux, sans arrêter la musique ;
-// les nouveaux dansent dès le temps suivant.
-window.addEventListener('mubirds:kind', () => { if (current) buildBirds(); });
 // Changer de langue : la ligne d'info et le bouton lecture suivent.
 window.addEventListener('mubirds:lang', () => {
   showInfo();

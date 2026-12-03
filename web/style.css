@@ -111,7 +111,6 @@ body.s-analyse .scene.analysis, body.s-birds .scene.birds { display: block; anim
 @keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(0.86) rotate(-8deg); } 70% { transform: scale(1.08) rotate(4deg); } 100% { transform: scale(1); } }
 .ib.music { background: var(--butter); color: #a45a12; }
 .ib.upload { background: var(--wisteria); color: #4b4fa8; }
-.ib.bird { background: var(--lime); color: var(--leaf); }
 .ib.robot { background: var(--pink); color: var(--cherry); }
 .ib[aria-expanded="true"] { box-shadow: 0 0 0 3px var(--card), 0 0 0 6px currentColor; }
 .ib .badge {

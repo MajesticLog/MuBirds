@@ -27,7 +27,7 @@ Try the example songs, or upload 60 seconds of your own. The page is in English 
 
 ## How it works
 
-- **Page** (`web/`): plain HTML, CSS and JavaScript. Sound with [Tone.js](https://tonejs.github.io/); birds animated in SVG and CSS, or with [lottie-web](https://github.com/airbnb/lottie-web) for the drawn ones.
+- **Page** (`web/`): plain HTML, CSS and JavaScript. Sound with [Tone.js](https://tonejs.github.io/); birds drawn and animated in SVG and CSS.
 - **Server** (`server/`): FastAPI, in a Docker Hugging Face Space. It serves the page, receives a song (10 MB and 60 seconds at most, one analysis at a time), transcribes it with MuScriptor small or medium and returns a JSON of notes, tempo and beats. Uploaded files are deleted after processing.
 - The example songs are analysed in advance (`tools/make_examples.py`, which has the Space analyse them), so they play instantly without using the model.
 
