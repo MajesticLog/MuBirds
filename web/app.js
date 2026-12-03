@@ -1,5 +1,5 @@
 // Page MuBirds : état de la page, les boutons du bas et leurs bulles, envoi d'un
-// morceau et suivi de l'analyse (l'œuf), panneau « à propos ».
+// morceau et suivi de l'analyse (animation du modèle), panneau « à propos ».
 // Le lecteur (oiseaux, partitions, son) est dans player.js ; les exemples dans examples.js.
 //
 // La page ne parle au serveur qu'à travers trois adresses (voir server/app.py) :
@@ -25,11 +25,12 @@ const MAX_BYTES = 10 * 1024 * 1024; // même limite que le serveur
 const POLL_MS = 2000;
 
 // --- État de la page -------------------------------------------------------
-// repos : titre et boutons seulement ; analyse : l'œuf ; birds : les oiseaux.
+// repos : titre et boutons seulement ; analyse : l'animation du modèle ; birds : les oiseaux.
 
 let scene = 'repos';
 function setScene(name) {
   scene = name;
+  if (name !== 'analyse') modelAnim.stop();
   document.body.classList.remove('s-repos', 's-analyse', 's-birds');
   document.body.classList.add(`s-${name}`);
 }
@@ -156,6 +157,7 @@ form.addEventListener('submit', async (event) => {
   sendBtn.disabled = true;
   const previous = scene;
   closeBubbles();
+  modelAnim.start(file);
   showAnalysis(t('analysis.sending'), '', null);
   try {
     const job = await readJson(await fetch('/api/transcribe', { method: 'POST', body: data }));
@@ -171,21 +173,15 @@ form.addEventListener('submit', async (event) => {
   }
 });
 
-// L'œuf : texte, détail, et un point par morceau de 5 secondes.
+// Écran d'analyse : texte, détail, et l'avancement par blocs de 5 secondes
+// (donné à l'animation, qui colore les blocs déjà analysés).
 const analysisText = document.getElementById('analysis-text');
 const analysisDetail = document.getElementById('analysis-detail');
-const analysisDots = document.getElementById('analysis-dots');
 function showAnalysis(text, detail, progress) {
   setScene('analyse');
   analysisText.textContent = text;
   analysisDetail.textContent = detail;
-  if (progress) {
-    const [done, total] = progress;
-    if (analysisDots.children.length !== total) analysisDots.innerHTML = '<span></span>'.repeat(total);
-    [...analysisDots.children].forEach((dot, i) => dot.classList.toggle('done', i < done));
-  } else {
-    analysisDots.innerHTML = '';
-  }
+  if (progress) modelAnim.progress(progress);
 }
 
 // Demande toutes les 2 secondes où en est l'analyse, et l'affiche.

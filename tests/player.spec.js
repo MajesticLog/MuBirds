@@ -150,17 +150,16 @@ test('lecture : danse sur les temps, clic pour faire taire, arrêt seul', async 
   expect(errors).toEqual([]);
 });
 
-test('analyse : l’œuf, la file d’attente puis un point par morceau de 5 s, puis les oiseaux', async ({ page }) => {
+test('analyse : l’animation du modèle, la file d’attente puis un bloc par morceau de 5 s, puis les oiseaux', async ({ page }) => {
   const errors = await openPage(page);
-  // Serveur simulé : en attente, puis 2 sur 4, puis fini.
-  const states = [
-    { status: 'waiting', position: 1 },
-    { status: 'running', position: 0, progress: [2, 4] },
-    { status: 'done', position: 0, result: fakeResult('small', [PIANO]) },
-  ];
+  // Serveur simulé : en attente, puis 2 sur 4 (le temps de regarder l'animation), puis fini.
   let calls = 0;
+  let finished = false;
+  const state = () => (calls++ === 0 ? { status: 'waiting', position: 1 }
+    : finished ? { status: 'done', position: 0, result: fakeResult('small', [PIANO]) }
+      : { status: 'running', position: 0, progress: [2, 4] });
   await page.route('**/api/transcribe', (route) => route.fulfill({ status: 202, json: { job: 'abc', status: 'waiting', position: 1 } }));
-  await page.route('**/api/jobs/abc', (route) => route.fulfill({ json: { job: 'abc', ...states[Math.min(calls++, 2)] } }));
+  await page.route('**/api/jobs/abc', (route) => route.fulfill({ json: { job: 'abc', ...state() } }));
 
   await page.locator('#open-upload').click();
   await page.locator('#file').setInputFiles({ name: 's.wav', mimeType: 'audio/wav', buffer: Buffer.from('RIFF0000WAVE') });
@@ -169,8 +168,16 @@ test('analyse : l’œuf, la file d’attente puis un point par morceau de 5 s, 
   await expect(page.locator('#analysis')).toBeVisible();
   await expect(page.locator('#analysis-detail')).toHaveText('Ton morceau est le prochain.');
   await expect(page.locator('#analysis-detail')).toHaveText('2 sur 4 morceaux de 5 secondes', { timeout: 5000 });
-  await expect(page.locator('#analysis-dots span')).toHaveCount(4);
-  await expect(page.locator('#analysis-dots span.done')).toHaveCount(2);
+  await expect(page.locator('#model-anim .block')).toHaveCount(4);
+  await expect(page.locator('#model-anim .block.done')).toHaveCount(2);
+  // La boucle passe par les 4 phases ; le zoom se fait sur le bloc en cours (le 3e).
+  for (const phase of ['cut', 'focus', 'split']) {
+    await expect(page.locator('#model-anim')).toHaveAttribute('data-phase', phase, { timeout: 8000 });
+  }
+  await expect(page.locator('#model-anim .block.current')).toHaveCount(1);
+  expect(await page.locator('#model-anim .block').evaluateAll((els) => els.findIndex((e) => e.classList.contains('current')))).toBe(2);
+  await expect(page.locator('#model-anim .lane')).toHaveCount(4);
+  finished = true;
   await expect(page.locator('#scene-birds')).toBeVisible({ timeout: 5000 });
   await expect(page.locator('#analysis')).toBeHidden();
   await expect(page.locator('#perches .perch')).toHaveCount(1);

@@ -45,22 +45,12 @@
     </header>
 
     <section class="center" aria-label="Les oiseaux">
-      <!-- Pendant l'analyse : un œuf qui se dandine, des notes qui s'envolent,
-           un point par morceau de 5 secondes (voir app.js) -->
+      <!-- Pendant l'analyse : ce que fait le modèle, en boucle (voir model-anim.js) :
+           le morceau, découpé en blocs de 5 s, zoom sur un bloc, séparé en pistes -->
       <div id="analysis" class="scene analysis">
-        <div class="egg-wrap">
-          <svg class="egg" viewBox="0 0 120 150" aria-hidden="true">
-            <path d="M60 6 C92 6 114 62 114 96 C114 128 90 146 60 146 C30 146 6 128 6 96 C6 62 28 6 60 6 Z" fill="#fffaf2" stroke="#3b47b8" stroke-width="4" />
-            <circle cx="40" cy="70" r="7" fill="#fed57d" /><circle cx="78" cy="100" r="9" fill="#9aa6e3" opacity="0.7" /><circle cx="72" cy="48" r="5" fill="#fdd0d0" />
-            <path class="crack" d="M22 92 L36 82 L46 96 L58 84 L70 98 L84 86 L98 96" stroke="#3b47b8" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <span class="note-float n1" aria-hidden="true">♪</span>
-          <span class="note-float n2" aria-hidden="true">♫</span>
-          <span class="note-float n3" aria-hidden="true">♪</span>
-        </div>
+        <div id="model-anim" class="model-anim" aria-hidden="true"></div>
         <p id="analysis-text" class="analysis-text"></p>
         <p id="analysis-detail" class="small"></p>
-        <div id="analysis-dots" class="dots" aria-hidden="true"></div>
       </div>
 
       <!-- Un oiseau par instrument, sa partition dessous (voir player.js) -->
@@ -179,6 +169,7 @@
   <script src="birds/instruments.js"></script>
   <script src="sounds.js"></script>
   <script src="score.js"></script>
+  <script src="model-anim.js"></script>
   <script src="app.js"></script>
   <script src="player.js"></script>
   <script src="examples.js"></script>

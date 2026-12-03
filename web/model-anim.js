@@ -1,0 +1,182 @@
+// Animation pendant l'analyse : ce que fait MuScriptor, en boucle.
+//   1. « whole » : le morceau, en forme d'onde ;
+//   2. « cut »   : découpé en blocs de 5 secondes (le modèle travaille bloc
+//                  par bloc ; les blocs déjà analysés sont colorés) ;
+//   3. « focus » : zoom sur le bloc en cours ;
+//   4. « split » : ce bloc se sépare en pistes d'instruments.
+//
+// Ce qui vient des données : la forme d'onde est celle du fichier envoyé
+// (si le navigateur sait le décoder ; sinon une forme générique), le nombre
+// de blocs et l'avancement viennent du serveur dès qu'il les donne.
+// Ce qui est illustratif : les pistes du zoom. Pendant l'analyse, on ne
+// connaît pas encore les instruments ni les notes ; elles ne prétendent pas
+// les montrer.
+
+const modelAnim = (() => {
+  const el = document.getElementById('model-anim');
+  const BARS = 10; // barres par bloc dans la bande du morceau
+  const FINE = 40; // barres par bloc dans le zoom (forme plus fine)
+  const MAX_SECONDS = 60; // le serveur ne garde que les 60 premières secondes
+  const LANE_COLORS = ['#F2B830', '#F26B6C', '#5479A8', '#9FA95A'];
+  const PHASES = [['whole', 1300], ['cut', 1300], ['focus', 1400], ['split', 2800]];
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let source = null; // forme d'onde lue dans le fichier (0 à 1), ou null
+  let peaks = null; // hauteur de chaque barre fine, FINE par bloc affiché
+  let total = 12; // nombre de blocs de 5 s
+  let done = 0; // blocs déjà analysés (donnés par le serveur)
+  let progressKnown = false;
+  let focus = -1; // bloc zoomé
+  let phase = 0;
+  let timer = null;
+  let loadId = 0;
+
+  // Forme générique (fichier illisible par le navigateur) : des vagues douces.
+  function genericPeaks(n) {
+    return Array.from({ length: n }, (_, i) => 0.35 + 0.3 * Math.abs(Math.sin(i * 0.7)) + 0.25 * Math.abs(Math.sin(i * 2.3 + 1)));
+  }
+
+  // Forme d'onde du fichier : le niveau maximal de chaque tranche, sur les
+  // 60 premières secondes, ramené entre 0 et 1.
+  async function filePeaks(file) {
+    const ctx = new OfflineAudioContext(1, 1, 44100);
+    const audio = await ctx.decodeAudioData(await file.arrayBuffer());
+    const seconds = Math.min(audio.duration, MAX_SECONDS);
+    const blocks = Math.max(1, Math.ceil(seconds / 5));
+    const data = audio.getChannelData(0);
+    const used = Math.floor(seconds * audio.sampleRate);
+    const n = blocks * FINE;
+    const out = new Array(n).fill(0);
+    for (let b = 0; b < n; b++) {
+      const from = Math.floor((b * used) / n);
+      const to = Math.floor(((b + 1) * used) / n);
+      let max = 0;
+      for (let i = from; i < to; i += 16) max = Math.max(max, Math.abs(data[i]));
+      out[b] = max;
+    }
+    const top = Math.max(...out) || 1;
+    return { blocks, peaks: out.map((v) => v / top) };
+  }
+
+  // Ramène une forme d'onde à n barres (le serveur peut compter un bloc de
+  // plus ou de moins que le navigateur).
+  function resample(values, n) {
+    return Array.from({ length: n }, (_, i) => values[Math.min(values.length - 1, Math.floor((i * values.length) / n))]);
+  }
+
+  function bars(values) {
+    return values.map((v) => `<i style="--h:${Math.max(0.12, v).toFixed(2)}"></i>`).join('');
+  }
+
+  // Barres d'un bloc : fines pour le zoom, regroupées (maximum) pour la bande.
+  function blockPeaks(k, fine) {
+    const part = peaks.slice(k * FINE, (k + 1) * FINE);
+    if (fine) return part;
+    const g = FINE / BARS;
+    return Array.from({ length: BARS }, (_, i) => Math.max(...part.slice(i * g, (i + 1) * g)));
+  }
+
+  // Le morceau : un bloc par tranche de 5 s, chacun avec ses barres.
+  function renderSong() {
+    peaks = source ? resample(source, total * FINE) : genericPeaks(total * FINE);
+    const blocks = Array.from({ length: total }, (_, k) => `<div class="block">${bars(blockPeaks(k, false))}</div>`).join('');
+    el.innerHTML = `
+      <div class="song">${blocks}</div>
+      <svg class="funnel" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="0,0 0,0 100,100 0,100" /></svg>
+      <div class="zoom">
+        <div class="zoom-wave"></div>
+        <div class="lanes"></div>
+      </div>`;
+    markDone();
+  }
+
+  function markDone() {
+    el.querySelectorAll('.block').forEach((b, k) => b.classList.toggle('done', k < done));
+  }
+
+  // Pistes illustratives : quelques notes au hasard sur chaque piste.
+  function lanes() {
+    return LANE_COLORS.map((c, k) => {
+      const notes = [];
+      let x = Math.random() * 12;
+      while (x < 88) {
+        const w = 6 + Math.random() * 16;
+        notes.push(`<b style="left:${x.toFixed(1)}%;width:${w.toFixed(1)}%;top:${(15 + Math.random() * 45).toFixed(0)}%"></b>`);
+        x += w + 4 + Math.random() * 12;
+      }
+      return `<div class="lane" style="--c:${c};--k:${k}">${notes.join('')}</div>`;
+    }).join('');
+  }
+
+  // Choisit le bloc zoomé : celui en cours d'analyse si on le connaît, sinon
+  // le suivant à chaque tour. Prépare le zoom et l'entonnoir qui le relie.
+  function chooseFocus() {
+    focus = progressKnown ? Math.min(done, total - 1) : (focus + 1) % total;
+    el.querySelectorAll('.block').forEach((b, k) => b.classList.toggle('current', k === focus));
+    el.querySelector('.zoom-wave').innerHTML = bars(blockPeaks(focus, true));
+    el.querySelector('.lanes').innerHTML = lanes();
+    const a = (focus / total) * 100;
+    const b = ((focus + 1) / total) * 100;
+    el.querySelector('.funnel polygon').setAttribute('points', `${a},0 ${b},0 96,100 4,100`);
+  }
+
+  function step() {
+    const [name, ms] = PHASES[phase];
+    if (name === 'whole') chooseFocus();
+    el.dataset.phase = name;
+    phase = (phase + 1) % PHASES.length;
+    timer = setTimeout(step, ms);
+  }
+
+  function run() {
+    clearTimeout(timer);
+    phase = 0;
+    focus = -1;
+    if (still.matches) { // pas de mouvement : l'image finale, sans boucle
+      chooseFocus();
+      el.dataset.phase = 'split';
+      return;
+    }
+    step();
+  }
+
+  return {
+    // Début d'une analyse : forme générique tout de suite, puis celle du fichier.
+    start(file) {
+      const myLoad = ++loadId;
+      source = null;
+      total = 12;
+      done = 0;
+      progressKnown = false;
+      renderSong();
+      run();
+      if (!file || !window.OfflineAudioContext) return;
+      filePeaks(file).then((r) => {
+        if (myLoad !== loadId) return;
+        source = r.peaks;
+        if (!progressKnown) total = r.blocks;
+        renderSong();
+        run();
+      }).catch(() => { /* fichier illisible ici : on garde la forme générique */ });
+    },
+    // Avancement donné par le serveur : [blocs faits, blocs au total].
+    progress([d, t]) {
+      progressKnown = true;
+      done = d;
+      if (t !== total) {
+        total = t;
+        renderSong();
+        run();
+      } else {
+        markDone();
+      }
+    },
+    stop() {
+      loadId++;
+      clearTimeout(timer);
+      timer = null;
+      el.innerHTML = '';
+      delete el.dataset.phase;
+    },
+  };
+})();

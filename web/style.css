@@ -208,19 +208,47 @@ html[lang="fr"] [data-lang="en"], html[lang="en"] [data-lang="fr"] { display: no
 .toast.error { color: var(--cherry); }
 @keyframes drop-in { from { transform: translate(-50%, -12px); opacity: 0; } }
 
-/* --- Analyse : l'œuf ----------------------------------------------------------- */
-.egg-wrap { position: relative; display: inline-block; }
-.egg { width: 120px; height: 150px; animation: wobble 1.4s ease-in-out infinite; transform-origin: 50% 90%; }
-@keyframes wobble { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
-.note-float { position: absolute; font-size: 22px; color: var(--lavender); animation: float-up 2.4s ease-in infinite; opacity: 0; }
-.note-float.n1 { left: -14px; top: 40px; }
-.note-float.n2 { right: -10px; top: 30px; animation-delay: -0.8s; }
-.note-float.n3 { left: 50%; top: 0; animation-delay: -1.6s; }
-@keyframes float-up { 0% { transform: translate(0, 0) rotate(-10deg); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(18px, -90px) rotate(15deg); opacity: 0; } }
-.analysis-text { font-family: var(--title); font-weight: 700; font-size: 22px; color: var(--deep); margin: 12px 0 4px; }
-.dots { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
-.dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--wisteria); transition: background 0.3s, transform 0.3s var(--spring); }
-.dots span.done { background: var(--apricot); transform: scale(1.15); }
+/* --- Analyse : ce que fait le modèle (voir model-anim.js) ---------------------
+   Phases sur data-phase : whole (le morceau), cut (blocs de 5 s),
+   focus (zoom sur un bloc), split (le bloc se sépare en pistes). */
+.model-anim { width: min(440px, 88vw); margin: 0 auto; }
+.model-anim .song { display: flex; height: 46px; }
+.model-anim .block {
+  flex: 1; display: flex; align-items: center; gap: 1.5px; padding: 0 1px; margin: 0;
+  border-radius: 0; background: transparent;
+  transition: margin 0.5s var(--spring), background 0.4s, opacity 0.4s, transform 0.45s var(--spring), border-radius 0.4s, box-shadow 0.4s;
+}
+.model-anim .block i { flex: 1; height: calc(var(--h) * 100%); background: var(--deep); border-radius: 2px; transition: background 0.4s, height 0.4s; }
+.model-anim .block.done i { background: var(--apricot-dark); }
+.model-anim:not([data-phase="whole"]) .block {
+  margin: 0 3px; padding: 0 4px; border-radius: 9px; background: var(--card);
+  box-shadow: 0 2px 0 rgba(59, 71, 184, 0.14);
+}
+.model-anim[data-phase="focus"] .block:not(.current), .model-anim[data-phase="split"] .block:not(.current) { opacity: 0.35; }
+.model-anim[data-phase="focus"] .block.current, .model-anim[data-phase="split"] .block.current { transform: translateY(-4px) scale(1.12); background: var(--wisteria); }
+.model-anim .funnel { display: block; width: 100%; height: 22px; opacity: 0; transition: opacity 0.4s; }
+.model-anim .funnel polygon { fill: var(--wisteria); }
+.model-anim .zoom {
+  position: relative; height: 128px; border-radius: 18px; background: var(--card);
+  box-shadow: 0 3px 0 rgba(59, 71, 184, 0.14);
+  opacity: 0; transform: scale(0.6); transform-origin: 50% 0;
+  transition: opacity 0.4s, transform 0.5s var(--spring);
+}
+.model-anim[data-phase="focus"] .funnel, .model-anim[data-phase="split"] .funnel { opacity: 1; }
+.model-anim[data-phase="focus"] .zoom, .model-anim[data-phase="split"] .zoom { opacity: 1; transform: none; }
+/* Dans le zoom : d'abord la forme d'onde du bloc, puis les pistes qui s'en écartent */
+.model-anim .zoom-wave { position: absolute; inset: 14px 18px; display: flex; align-items: center; gap: 2.5px; transition: opacity 0.4s, transform 0.5s; }
+.model-anim .zoom-wave i { flex: 1; height: calc(var(--h) * 100%); background: var(--deep); border-radius: 3px; }
+.model-anim[data-phase="split"] .zoom-wave { opacity: 0; transform: scaleY(0.2); }
+.model-anim .lanes { position: absolute; inset: 12px 14px; display: grid; grid-template-rows: repeat(4, 1fr); gap: 6px; }
+.model-anim .lane {
+  position: relative; border-radius: 7px; background: color-mix(in srgb, var(--c) 26%, transparent);
+  opacity: 0; transform: translateY(calc((1.5 - var(--k)) * 100%)) scaleY(0.3);
+  transition: opacity 0.35s, transform 0.55s var(--spring);
+}
+.model-anim[data-phase="split"] .lane { opacity: 1; transform: none; transition-delay: calc(var(--k) * 0.12s + 0.15s); }
+.model-anim .lane b { position: absolute; height: 40%; border-radius: 4px; background: var(--c); box-shadow: 0 0 0 1.5px rgba(37, 34, 32, 0.55); }
+.analysis-text { font-family: var(--title); font-weight: 700; font-size: 22px; color: var(--deep); margin: 16px 0 4px; }
 
 /* --- Les oiseaux, sans branche ---------------------------------------------- */
 .perches, .scores {
@@ -291,6 +319,6 @@ dialog a { color: var(--deep); }
 dialog .go { width: auto; padding: 10px 22px; margin-top: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .blob, .egg, .note-float { animation: none !important; }
-  .note-float { opacity: 0.6; }
+  .blob { animation: none !important; }
+  .model-anim * { transition: none !important; }
 }
