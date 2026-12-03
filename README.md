@@ -6,7 +6,7 @@ colorTo: green
 sdk: docker
 app_port: 7860
 license: mit
-short_description: Playing around with MuScriptor — instruments become birds
+short_description: MuScriptor Birds — a mini personal demo of MuScriptor
 thumbnail: https://huggingface.co/spaces/Potiron/MuBirds/resolve/main/web/preview.jpg
 models:
   - MuScriptor/muscriptor-small
@@ -15,11 +15,13 @@ models:
 
 # MuBirds
 
+*MuScriptor Birds: a mini personal demo to showcase MuScriptor, the music transcription model by Kyutai and Mirelo.*
+
 **▶ [Have a look](https://potiron-mubirds.hf.space)**
 
 <p align="center"><img src="docs/demo.gif" alt="Four birds dancing above their scores on the song Galway" width="420"></p>
 
-Just playing around with [MuScriptor](https://github.com/muscriptor/muscriptor), an open model by Kyutai and Mirelo that transcribes a mixed song into one score per instrument. Each instrument becomes a bird that dances while its part plays, with its score scrolling underneath. Click a bird to silence it.
+MuBirds is short for MuScriptor Birds. [MuScriptor](https://github.com/muscriptor/muscriptor), an open model by Kyutai and Mirelo, transcribes a mixed song into one score per instrument. Each instrument becomes a bird that dances while its part plays, with its score scrolling underneath. Click a bird to silence it.
 
 Try the example songs, or upload 60 seconds of your own. The page is in English and French (browser language, or the FR/EN button).
 

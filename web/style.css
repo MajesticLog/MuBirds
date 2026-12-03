@@ -63,11 +63,15 @@ main {
   display: grid; grid-template-rows: auto 1fr auto;
   padding-bottom: 9vh;
 }
-header { text-align: center; padding: 4vh 16px 0; }
-.intro { font-size: 16px; line-height: 1.5; color: var(--ink-soft); margin: 0 auto; max-width: 34em; }
+header { text-align: center; padding: 6vh 16px 0; }
+h1 {
+  font-family: var(--title); font-weight: 900; color: var(--deep);
+  font-size: clamp(48px, 9vw, 96px); margin: 0; letter-spacing: -0.01em; line-height: 1;
+}
+/* Sous le titre : ce que c'est, avec le lien vers MuScriptor */
+.intro { font-size: 16px; line-height: 1.5; color: var(--ink-soft); margin: 12px auto 0; max-width: 36em; }
+.intro b { color: var(--ink); }
 .intro a { color: var(--deep); font-weight: 700; }
-/* Écran étroit : la phrase passerait sous les boutons du coin (FR/EN, ?) */
-@media (max-width: 760px) { header { padding-top: 64px; } }
 
 .center { display: grid; place-items: center; padding: 16px 12px; }
 /* Une seule scène visible à la fois, selon l'état de la page (classe sur body). */
