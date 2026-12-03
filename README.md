@@ -6,7 +6,8 @@ colorTo: green
 sdk: docker
 app_port: 7860
 license: mit
-short_description: Each instrument of a song becomes a whistling bird
+short_description: One bird, one tune — each instrument becomes a bird
+thumbnail: https://huggingface.co/spaces/Potiron/MuBirds/resolve/main/web/preview.jpg
 models:
   - MuScriptor/muscriptor-small
   - MuScriptor/muscriptor-medium
@@ -16,13 +17,21 @@ models:
 
 *Un oiseau, un air. — One bird, one tune.*
 
-Chaque instrument d'un morceau devient un oiseau qui siffle sa partie. La page existe en français et en anglais (langue du navigateur, ou bouton FR/EN).
+**▶ [Essayer la démo / Try the demo](https://potiron-mubirds.hf.space)**
 
-MuBirds est une démo web construite sur [MuScriptor](https://github.com/muscriptor/muscriptor), un modèle open source de Kyutai et Mirelo qui transcrit un morceau mixé en une partition par instrument. Les oiseaux rejouent ces partitions : on peut faire taire chacun d'eux et comparer avec le morceau original.
+<p align="center"><img src="docs/demo.gif" alt="Quatre oiseaux dansent au-dessus de leurs partitions sur le morceau Galway" width="420"></p>
+
+**In English.** MuBirds turns a song into a little flock: [MuScriptor](https://github.com/muscriptor/muscriptor) (Kyutai × Mirelo) transcribes the mix into one score per instrument, and each instrument becomes a bird that dances while its part plays, with its score scrolling underneath. Click a bird to silence it. Try the example songs, or upload 60 seconds of your own. A personal project built on an open model, not an official Kyutai or Mirelo demo.
+
+**En français.**
+
+Chaque instrument d'un morceau devient un oiseau qui danse sur sa partie, avec sa partition qui défile dessous. La page existe en français et en anglais (langue du navigateur, ou bouton FR/EN).
+
+MuBirds est une démo web construite sur [MuScriptor](https://github.com/muscriptor/muscriptor), un modèle open source de Kyutai et Mirelo qui transcrit un morceau mixé en une partition par instrument. Les partitions sont rejouées avec des sons simples ; un clic sur un oiseau le fait taire.
 
 > Projet personnel construit sur un modèle ouvert, pas une démo officielle de Kyutai ou de Mirelo.
 
-**État : en construction.** On peut écouter les morceaux d'exemple ou envoyer un morceau : un oiseau par instrument, sa partition dessous, des sons provisoires en attendant le sifflement.
+**État :** démo en ligne. On peut écouter les morceaux d'exemple ou envoyer un morceau : un oiseau par instrument, sa partition dessous.
 
 ## Comment ça marche
 

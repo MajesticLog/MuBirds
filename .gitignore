@@ -38,3 +38,6 @@ web/maquette/
 
 # Fichiers bruts téléchargés par les outils (sons VCSL…)
 .cache/
+
+# Vidéos et images à partager (pas dans le dépôt)
+partage/
