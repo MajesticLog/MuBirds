@@ -72,17 +72,19 @@ test('au-delà de 7 instruments : les 7 qui ont le plus de notes', async ({ page
   expect(errors).toEqual([]);
 });
 
-test('oiseaux SVG : même nombre, tirés au hasard ; retour aux dessinés', async ({ page }) => {
+test('oiseaux SVG par défaut ; passage aux dessinés et retour', async ({ page }) => {
   const errors = await openPage(page);
   await sendResults(page, fakeResult('small', [PIANO, DRUMS, VIOLIN]));
   await expect(page.locator('#listen')).toBeEnabled({ timeout: 15000 });
-  await page.locator('#kind-btn').click();
   await expect(page.locator('#perches .perch svg.bird')).toHaveCount(3);
   await expect(page.locator('#scores canvas')).toHaveCount(3);
   await page.locator('#kind-btn').click();
   await expect(page.locator('#listen')).toBeEnabled({ timeout: 15000 });
-  await expect(page.locator('#perches .perch')).toHaveCount(3);
+  await expect(page.locator('#perches .perch svg.bird')).toHaveCount(0);
   expect(await page.evaluate(() => lottie.getRegisteredAnimations().length)).toBe(3);
+  await page.locator('#kind-btn').click();
+  await expect(page.locator('#perches .perch svg.bird')).toHaveCount(3);
+  expect(await page.evaluate(() => lottie.getRegisteredAnimations().length)).toBe(0);
   expect(errors).toEqual([]);
 });
 
@@ -104,6 +106,10 @@ test('lecture : danse sur les temps, clic pour faire taire, style changé sans c
   // Le violon joue de 0,2 à 1,2 s seulement, le piano jusqu'à 1 s, la batterie jusqu'à 1 s.
   await sendResults(page, fakeResult('small', [PIANO, DRUMS, VIOLIN]));
   await expect(page.locator('#listen')).toBeEnabled({ timeout: 15000 });
+  // Oiseaux dessinés pour ce test : leur segment d'animation (idle / beat) se lit directement.
+  await page.locator('#kind-btn').click();
+  await expect(page.locator('#listen')).toBeEnabled({ timeout: 15000 });
+  await expect.poll(() => page.evaluate(() => window.mubirdsPlayer.birds.length && window.mubirdsPlayer.birds.every((b) => b.perch.bird && b.perch.bird.kind === 'lottie'))).toBe(true);
   await page.waitForFunction(() => window.Tone, null, { timeout: 15000 }); // chargé sans bloquer la page
 
   // La batterie se tait avant la lecture : clic sur sa partition.

@@ -84,9 +84,11 @@ test('les bulles : une seule ouverte à la fois ; l’oiseau et le robot les fer
   await page.locator('#open-upload').click();
   await expect(page.locator('#examples-bubble')).toBeHidden();
   await expect(page.locator('#upload')).toBeVisible();
+  // Oiseaux SVG par défaut ; le bouton passe aux oiseaux dessinés.
+  await expect(page.locator('#kind-btn')).toHaveAttribute('data-kind', 'svg');
   await page.locator('#kind-btn').click();
   await expect(page.locator('#upload')).toBeHidden();
-  await expect(page.locator('#kind-btn')).toHaveAttribute('data-kind', 'svg');
+  await expect(page.locator('#kind-btn')).toHaveAttribute('data-kind', 'lottie');
   await page.locator('#open-examples').click();
   await page.locator('#model-btn').click();
   await expect(page.locator('#examples-bubble')).toBeHidden();
