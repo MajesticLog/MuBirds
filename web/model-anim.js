@@ -22,6 +22,10 @@ const modelAnim = (() => {
   const LANE_COLORS = ['#E65D28', '#5479A8', '#9FA95A', '#9A8CC2'];
   // Tuiles du morceau : les pastels des boutons de la page, à tour de rôle.
   const TILES = ['butter', 'wisteria', 'pink', 'lime', 'sky'];
+  // Pointe de la bulle : distance minimale au bord, et zone (rayon du coin +
+  // demi-largeur de la pointe) où le coin doit devenir presque droit.
+  const TAIL_MIN = 18;
+  const CORNER_ZONE = 40;
   const PHASES = [['whole', 1300], ['cut', 1300], ['focus', 1400], ['split', 2800]];
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -122,7 +126,16 @@ const modelAnim = (() => {
     el.querySelectorAll('.block').forEach((b, k) => b.classList.toggle('current', k === focus));
     el.querySelector('.zoom-wave').innerHTML = bars(blockPeaks(focus, true));
     el.querySelector('.lanes').innerHTML = lanes();
-    el.querySelector('.zoom').style.setProperty('--tail', `${(((focus + 0.5) / total) * 100).toFixed(1)}%`);
+    // Pointe sous le centre de la tuile. Près d'un bord, le coin de la bulle
+    // de ce côté devient presque droit (sinon la pointe chevauche l'arrondi),
+    // et la pointe reste à 18 px au moins du bord.
+    const zoom = el.querySelector('.zoom');
+    const width = el.clientWidth || 440;
+    const center = ((focus + 0.5) / total) * width;
+    const tail = Math.min(width - TAIL_MIN, Math.max(TAIL_MIN, center));
+    zoom.style.setProperty('--tail', `${tail.toFixed(1)}px`);
+    zoom.classList.toggle('edge-left', center < CORNER_ZONE);
+    zoom.classList.toggle('edge-right', center > width - CORNER_ZONE);
   }
 
   function step() {

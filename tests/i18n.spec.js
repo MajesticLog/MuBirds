@@ -28,7 +28,7 @@ test.describe('navigateur en anglais', () => {
     await expect(page.locator('#status')).toHaveText('Choose an audio file.');
     // À propos : seulement le bloc anglais.
     await page.locator('#about-open').click();
-    await expect(page.locator('#about')).toContainText('“Birds demo” (MuBirds for short)');
+    await expect(page.locator('#about')).toContainText('This MuScriptor Birds demo (MuBirds for short)');
     await expect(page.locator('#about [data-lang="fr"]')).toBeHidden();
     await expect(page.locator('#credits')).toContainText('license');
     await page.keyboard.press('Escape');

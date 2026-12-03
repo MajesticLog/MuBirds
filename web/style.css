@@ -259,8 +259,11 @@ html[lang="fr"] [data-lang="en"], html[lang="en"] [data-lang="fr"] { display: no
   position: relative; height: 132px; margin-top: 22px; border-radius: 26px; background: var(--card);
   box-shadow: 0 14px 40px rgba(43, 42, 58, 0.14);
   opacity: 0; transform: translateY(10px) scale(0.85); transform-origin: var(--tail, 50%) 0;
-  transition: opacity 0.25s, transform 0.45s var(--spring);
+  transition: opacity 0.25s, transform 0.45s var(--spring), border-radius 0.3s;
 }
+/* Pointe près d'un bord : ce coin devient presque droit, la pointe repose sur un bord plat */
+.model-anim .zoom.edge-left { border-top-left-radius: 6px; }
+.model-anim .zoom.edge-right { border-top-right-radius: 6px; }
 .model-anim .zoom::before {
   content: ''; position: absolute; top: -8px; left: var(--tail, 50%); width: 18px; height: 18px; margin-left: -9px;
   background: var(--card); border-radius: 4px; transform: rotate(45deg);

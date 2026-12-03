@@ -46,3 +46,26 @@ test('animation : le son du zoom ne réapparaît pas quand la bulle se referme',
   expect(log.some((x) => x.phase === 'focus' && x.son > 0.9)).toBe(true); // le zoom montre bien le son
   expect(log.filter((x) => x.phase === 'whole' && x.bulle > 0.05 && x.son > 0.05)).toEqual([]);
 });
+
+// Bug du 2026-12-03 : sur le premier (ou le dernier) bloc, la pointe de la
+// bulle chevauchait le coin arrondi et faisait une forme bizarre.
+test('animation : la pointe de la bulle est sous la tuile, sur un bord droit près des coins', async ({ page }) => {
+  await page.goto('http://127.0.0.1:7860/anim-preview/');
+  for (const [done, edge] of [[0, 'edge-left'], [5, null], [11, 'edge-right']]) {
+    await page.evaluate((d) => modelAnim.progress([d, 12]), done);
+    await expect(page.locator('#model-anim')).toHaveAttribute('data-phase', 'whole', { timeout: 10000 });
+    await expect(page.locator('#model-anim')).toHaveAttribute('data-phase', 'focus', { timeout: 10000 });
+    await page.waitForTimeout(600);
+    const m = await page.evaluate(() => {
+      const el = document.getElementById('model-anim');
+      const tile = el.querySelector('.block.current').getBoundingClientRect();
+      const zoom = el.querySelector('.zoom');
+      const z = zoom.getBoundingClientRect();
+      const gap = parseFloat(getComputedStyle(zoom, '::before').left) - (tile.left + tile.width / 2 - z.left);
+      return { gap, left: zoom.classList.contains('edge-left'), right: zoom.classList.contains('edge-right') };
+    });
+    expect(Math.abs(m.gap)).toBeLessThanOrEqual(4);
+    expect(m.left).toBe(edge === 'edge-left');
+    expect(m.right).toBe(edge === 'edge-right');
+  }
+});

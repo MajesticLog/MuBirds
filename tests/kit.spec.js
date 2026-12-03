@@ -69,7 +69,7 @@ test('page servie par FastAPI : écran de repos, état du serveur, à propos, sa
   await page.locator('#about-open').click();
   await expect(page.locator('#about')).toBeVisible();
   await expect(page.locator('#upload')).toBeHidden();
-  await expect(page.locator('#about')).toContainText('« Birds demo » (MuBirds en abrégé)');
+  await expect(page.locator('#about')).toContainText('Cette démo MuScriptor Birds (MuBirds en abrégé)');
   await page.locator('#about button[type=submit]').click();
   await expect(page.locator('#about')).toBeHidden();
   // La branche de test reste accessible sur le même serveur.
