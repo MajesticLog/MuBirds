@@ -184,3 +184,25 @@ test('formulaire : la taille choisie avec le robot est envoyée au serveur', asy
   await page.locator('#send').click();
   await expect.poll(() => page.evaluate(() => window.sentModel)).toBe('medium');
 });
+
+test('bulle d’aide : une fois, au début de la première écoute ; disparaît au clic, ne revient pas', async ({ page }) => {
+  const errors = await openPage(page);
+  const hasAudio = await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
+  test.skip(!hasAudio, "Pas d'API audio dans ce navigateur de test");
+  const longer = { instrument: 'acoustic_piano', notes: Array.from({ length: 12 }, (_, i) => ({ pitch: 60 + i, start: i * 0.5, duration: 0.4 })) };
+  await sendResults(page, fakeResult('small', [longer, VIOLIN], 7));
+  await expect(page.locator('#listen')).toBeEnabled({ timeout: 15000 });
+  await page.waitForFunction(() => window.Tone, null, { timeout: 15000 });
+  await expect(page.locator('#bird-hint')).toBeHidden();
+  await page.locator('#listen').click();
+  await expect(page.locator('#bird-hint')).toBeVisible({ timeout: 4000 });
+  await expect(page.locator('#bird-hint')).toHaveText(/oiseau pour le faire taire/);
+  await page.locator('#perches .perch').first().click();
+  await expect(page.locator('#bird-hint')).toBeHidden();
+  // Nouvelle écoute : la bulle ne revient pas.
+  await page.locator('#listen').click();
+  await page.locator('#listen').click();
+  await page.waitForTimeout(2600);
+  await expect(page.locator('#bird-hint')).toBeHidden();
+  expect(errors).toEqual([]);
+});

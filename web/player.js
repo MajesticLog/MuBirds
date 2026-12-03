@@ -166,7 +166,42 @@ function waitFor(check) {
   });
 }
 
+// --- Bulle d'aide ------------------------------------------------------------
+// « Clique sur un oiseau pour le faire taire » : une seule fois, 2 s après le
+// début de la première écoute ; disparaît au premier clic sur un oiseau ou
+// après 7 s, et ne revient pas (retenu dans le navigateur).
+
+const hintEl = document.getElementById('bird-hint');
+let hintTimers = [];
+function hintSeen() {
+  try { return localStorage.getItem('mubirds-hint') === 'vu'; } catch { return false; }
+}
+function markHintSeen() {
+  try { localStorage.setItem('mubirds-hint', 'vu'); } catch { /* rien */ }
+}
+function hintText() {
+  return t(window.matchMedia('(hover: none)').matches ? 'hint.tap' : 'hint.click');
+}
+function scheduleHint() {
+  if (hintSeen()) return;
+  hintTimers.push(setTimeout(() => {
+    if (!playing || hintSeen()) return;
+    markHintSeen();
+    hintEl.textContent = hintText();
+    hintEl.hidden = false;
+    hintTimers.push(setTimeout(hideHint, 7000));
+  }, 2000));
+}
+function hideHint() {
+  hintTimers.forEach(clearTimeout);
+  hintTimers = [];
+  hintEl.hidden = true;
+}
+
 function toggleMute(i) {
+  // On a compris comment ça marche : la bulle d'aide n'a plus lieu d'être.
+  markHintSeen();
+  hideHint();
   const t = tracks[i];
   t.muted = !t.muted;
   if (t.part) t.part.mute = t.muted;
@@ -239,6 +274,7 @@ async function play() {
   listenBtn.classList.add('playing');
   listenBtn.setAttribute('aria-label', t('stop'));
   animate();
+  scheduleHint();
 }
 
 function onBeat(bpm, from, to) {
@@ -265,6 +301,7 @@ function stop() {
   }
   for (const b of birds) if (b.perch.bird) b.perch.bird.idle();
   cancelAnimationFrame(frame);
+  hideHint();
   playing = false;
   listenBtn.classList.remove('playing');
   listenBtn.setAttribute('aria-label', t('play'));
@@ -278,6 +315,7 @@ window.addEventListener('mubirds:kind', () => { if (current) buildBirds(); });
 // Changer de langue : la ligne d'info et le bouton lecture suivent.
 window.addEventListener('mubirds:lang', () => {
   showInfo();
+  if (!hintEl.hidden) hintEl.textContent = hintText();
   listenBtn.setAttribute('aria-label', t(playing ? 'stop' : 'play'));
 });
 // La largeur des partitions suit celle de la fenêtre.

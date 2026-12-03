@@ -68,6 +68,8 @@ const STRINGS = {
     'sound.none': "Le son n'est pas disponible dans ce navigateur.",
     'sound.loading': 'Le son se charge encore. Réessaie dans un instant.',
     'credits.license': 'licence',
+    'hint.click': 'Clique sur un oiseau pour le faire taire',
+    'hint.tap': 'Touche un oiseau pour le faire taire',
     'close': 'Fermer',
   },
   en: {
@@ -128,6 +130,8 @@ const STRINGS = {
     'sound.none': 'Sound is not available in this browser.',
     'sound.loading': 'Sound is still loading. Try again in a moment.',
     'credits.license': 'license',
+    'hint.click': 'Click a bird to silence it',
+    'hint.tap': 'Tap a bird to silence it',
     'close': 'Close',
   },
 };

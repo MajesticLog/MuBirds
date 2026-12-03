@@ -221,6 +221,25 @@ html[lang="fr"] [data-lang="en"], html[lang="en"] [data-lang="fr"] { display: no
   background: rgba(43, 42, 58, 0.13); filter: blur(2px); z-index: -1;
 }
 .perch .zzz { color: var(--deep); }
+
+/* Bulle d'aide au-dessus des oiseaux : « Clique sur un oiseau pour le faire taire ». */
+.scene.birds { position: relative; }
+.bird-hint {
+  /* Posée au-dessus des oiseaux sans les déplacer. */
+  position: absolute; left: 50%; top: -50px; translate: -50% 0; z-index: 3; white-space: nowrap;
+  margin: 0; padding: 9px 16px; border-radius: 16px;
+  background: var(--deep); color: #f4f2ff; font: 700 14px var(--ui);
+  box-shadow: 0 6px 18px rgba(59, 71, 184, 0.25);
+  animation: hint-in 0.45s var(--spring), hint-bob 1.6s ease-in-out 0.45s infinite;
+}
+.bird-hint::after {
+  content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; margin-left: -7px;
+  background: var(--deep); border-radius: 3px; transform: rotate(45deg);
+}
+.bird-hint[hidden] { display: none; }
+@keyframes hint-in { from { transform: translateY(8px) scale(0.85); opacity: 0; } }
+@keyframes hint-bob { 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .bird-hint { animation: none; } }
 .scores { margin-top: 14px; }
 /* Partitions dans des cartouches teintés de la couleur de leur oiseau. */
 .scores canvas {
