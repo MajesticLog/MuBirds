@@ -96,8 +96,8 @@ body.s-analyse .scene.analysis, body.s-birds .scene.birds { display: block; anim
 .about[data-tip]::before { left: auto; right: 0; bottom: auto; top: calc(100% + 10px); transform: translateY(-6px) scale(0.9); }
 .about[data-tip]:hover::before, .about[data-tip]:focus-visible::before { transform: none; }
 
-/* --- Les 4 boutons ----------------------------------------------------------- */
-.dock { display: flex; justify-content: center; gap: clamp(18px, 5vw, 34px); padding: 18px 12px env(safe-area-inset-bottom); }
+/* --- Les boutons du bas -------------------------------------------------------- */
+.dock { display: flex; justify-content: center; align-items: center; gap: clamp(18px, 5vw, 34px); padding: 18px 12px env(safe-area-inset-bottom); }
 .ib {
   width: 70px; height: 70px; border-radius: 24px; border: none; cursor: pointer;
   display: grid; place-items: center;
@@ -111,13 +111,26 @@ body.s-analyse .scene.analysis, body.s-birds .scene.birds { display: block; anim
 @keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(0.86) rotate(-8deg); } 70% { transform: scale(1.08) rotate(4deg); } 100% { transform: scale(1); } }
 .ib.music { background: var(--butter); color: #a45a12; }
 .ib.upload { background: var(--wisteria); color: #4b4fa8; }
-.ib.robot { background: var(--pink); color: var(--cherry); }
 .ib[aria-expanded="true"] { box-shadow: 0 0 0 3px var(--card), 0 0 0 6px currentColor; }
-.ib .badge {
-  position: absolute; right: -6px; top: -6px; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 9px;
-  background: var(--cherry); color: #fff4f0; font: 900 13px/26px var(--title); rotate: 8deg;
+/* Interrupteur small / medium : une pilule rose, un curseur blanc qui glisse
+   sous le modèle choisi. */
+.toggle {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center;
+  width: 176px; height: 56px; padding: 5px; border: none; border-radius: 20px; cursor: pointer;
+  background: var(--pink); color: var(--cherry); font: 700 15px var(--ui); rotate: 2deg;
+  transition: transform 0.18s var(--spring);
 }
-.ib.robot[data-size="medium"] .badge { background: #8a63c9; }
+.toggle:hover { transform: translateY(-3px); }
+.toggle:focus-visible { outline: 3px solid var(--deep); outline-offset: 3px; }
+.toggle .knob {
+  position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px);
+  border-radius: 15px; background: var(--card); box-shadow: 0 2px 0 rgba(198, 42, 41, 0.25);
+  transition: transform 0.3s var(--spring);
+}
+.toggle[aria-checked="true"] .knob { transform: translateX(100%); }
+.toggle .opt { position: relative; text-align: center; opacity: 0.55; transition: opacity 0.2s; }
+.toggle[aria-checked="false"] .opt:nth-of-type(2), .toggle[aria-checked="true"] .opt:nth-of-type(3) { opacity: 1; }
+@media (max-width: 420px) { .toggle { width: 150px; font-size: 14px; } }
 
 /* Coin en haut à droite : langue et à-propos. */
 .corner { position: fixed; top: 14px; right: 16px; z-index: 5; display: flex; gap: 8px; }

@@ -95,7 +95,7 @@ modelBtn.addEventListener('click', () => {
   closeBubbles();
   const size = modelBtn.dataset.size === 'small' ? 'medium' : 'small';
   modelBtn.dataset.size = size;
-  modelBtn.querySelector('.badge').textContent = size === 'small' ? 'S' : 'M';
+  modelBtn.setAttribute('aria-checked', String(size === 'medium'));
   updateModelTip();
   window.dispatchEvent(new CustomEvent('mubirds:size', { detail: size }));
 });

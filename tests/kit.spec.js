@@ -55,7 +55,7 @@ test('page servie par FastAPI : écran de repos, état du serveur, à propos, sa
   await expect(page.locator('h1')).toHaveText('MuScriptor');
   await expect(page.locator('.intro span:visible')).toContainText('Birds demo · un projet perso avec le modèle de transcription musicale de Kyutai et Mirelo');
   await expect(page.locator('.intro a:visible')).toHaveAttribute('href', 'https://github.com/muscriptor/muscriptor');
-  await expect(page.locator('.dock .ib')).toHaveCount(3);
+  await expect(page.locator('.dock button')).toHaveCount(3);
   await expect(page.locator('#scene-birds')).toBeHidden();
   await expect(page.locator('#analysis')).toBeHidden();
   await expect(page.locator('.bubble')).toHaveCount(2);
@@ -90,7 +90,7 @@ test('les bulles : une seule ouverte à la fois ; l’oiseau et le robot les fer
   await page.locator('#model-btn').click();
   await expect(page.locator('#examples-bubble')).toBeHidden();
   await expect(page.locator('#model-btn')).toHaveAttribute('data-size', 'medium');
-  await expect(page.locator('#model-btn .badge')).toHaveText('M');
+  await expect(page.locator('#model-btn')).toHaveAttribute('aria-checked', 'true');
   // Échap referme aussi.
   await page.locator('#open-upload').click();
   await page.keyboard.press('Escape');

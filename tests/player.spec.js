@@ -162,7 +162,7 @@ test('analyse : l’œuf, la file d’attente puis un point par morceau de 5 s, 
   expect(errors).toEqual([]);
 });
 
-test('formulaire : la taille choisie avec le robot est envoyée au serveur', async ({ page }) => {
+test('formulaire : la taille choisie avec l'interrupteur est envoyée au serveur', async ({ page }) => {
   // Chromium ne montre pas le corps d'un envoi de fichier : on note, dans la
   // page, le champ « model » du formulaire au moment de l'envoi.
   await page.addInitScript(() => {
