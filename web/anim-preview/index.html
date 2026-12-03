@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuBirds — aperçu de l'animation d'analyse</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    /* Page de test seulement : rien ici n'est envoyé au serveur ni au modèle. */
+    .preview { max-width: 560px; margin: 0 auto; padding: 5vh 16px; text-align: center; }
+    .preview h1 { font-size: 34px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; margin: 18px 0 28px; }
+    .controls button, .controls label { font: 600 14px var(--ui); padding: 8px 14px; border-radius: 12px; border: none; background: var(--wisteria); color: var(--deep); cursor: pointer; }
+    #model-anim { margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <main class="preview">
+    <h1>Aperçu de l'animation</h1>
+    <p class="small">Choisis un fichier audio : sa forme d'onde est lue dans ton navigateur, rien n'est envoyé.
+      Les boutons simulent l'avancement que le serveur donnerait (blocs de 5 s analysés).</p>
+    <div class="controls">
+      <label>Fichier audio <input id="file" type="file" accept="audio/*" class="visually-hidden"></label>
+      <button id="minus" type="button">− 1 bloc</button>
+      <button id="plus" type="button">+ 1 bloc</button>
+      <span id="count" class="small"></span>
+    </div>
+    <div id="model-anim" class="model-anim" aria-hidden="true"></div>
+  </main>
+  <script src="../model-anim.js"></script>
+  <script>
+    // Avancement simulé : done blocs sur total (12 = 60 s, comme sur le serveur).
+    let done = 0;
+    let total = 12;
+    const count = document.getElementById('count');
+    function show() {
+      modelAnim.progress([done, total]);
+      count.textContent = `${done} sur ${total} blocs analysés`;
+    }
+    function start(file) {
+      modelAnim.start(file);
+      show();
+    }
+    document.getElementById('file').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      // Nombre de blocs du fichier : lu une fois sa durée connue (60 s au plus).
+      const audio = new Audio(URL.createObjectURL(file));
+      audio.addEventListener('loadedmetadata', () => {
+        total = Math.max(1, Math.ceil(Math.min(audio.duration, 60) / 5));
+        done = Math.min(done, total);
+        start(file);
+      });
+      audio.addEventListener('error', () => start(file));
+    });
+    document.getElementById('plus').addEventListener('click', () => { done = Math.min(total, done + 1); show(); });
+    document.getElementById('minus').addEventListener('click', () => { done = Math.max(0, done - 1); show(); });
+    start(null); // forme générique en attendant un fichier
+  </script>
+</body>
+</html>

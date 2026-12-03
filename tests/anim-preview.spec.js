@@ -1,0 +1,28 @@
+// Page d'aperçu de l'animation d'analyse (web/anim-preview/) : un fichier
+// audio choisi sur l'ordinateur, lu dans le navigateur seulement, et un
+// avancement simulé bloc par bloc.
+const fs = require('fs');
+const path = require('path');
+const { test, expect } = require('./fixtures');
+
+test('aperçu de l’animation : fichier lu dans le navigateur, avancement simulé, rien envoyé', async ({ page }) => {
+  const errors = [];
+  const apiCalls = [];
+  page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
+  page.on('pageerror', (err) => errors.push(err.message));
+  page.on('request', (req) => { if (req.url().includes('/api/')) apiCalls.push(req.url()); });
+  await page.goto('http://127.0.0.1:7860/anim-preview/');
+  // Sans fichier : forme générique, 12 blocs.
+  await expect(page.locator('#model-anim .block')).toHaveCount(12);
+  // Un vrai mp3 de 60 s : 12 blocs, puis 2 blocs analysés avec le bouton.
+  const mp3 = path.join(__dirname, '..', 'web', 'data', 'examples', 'galway.mp3');
+  await page.locator('#file').setInputFiles({ name: 'galway.mp3', mimeType: 'audio/mpeg', buffer: fs.readFileSync(mp3) });
+  await expect(page.locator('#count')).toHaveText('0 sur 12 blocs analysés', { timeout: 10000 });
+  await page.locator('#plus').click();
+  await page.locator('#plus').click();
+  await expect(page.locator('#model-anim .block.done')).toHaveCount(2);
+  await expect(page.locator('#count')).toHaveText('2 sur 12 blocs analysés');
+  await expect(page.locator('#model-anim')).toHaveAttribute('data-phase', 'split', { timeout: 10000 });
+  expect(apiCalls).toEqual([]);
+  expect(errors).toEqual([]);
+});
