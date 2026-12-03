@@ -15,41 +15,35 @@ models:
 
 # MuBirds
 
-*Un oiseau, un air. — One bird, one tune.*
+*One bird, one tune.*
 
-**▶ [Essayer la démo / Try the demo](https://potiron-mubirds.hf.space)**
+**▶ [Try the demo](https://potiron-mubirds.hf.space)**
 
-<p align="center"><img src="docs/demo.gif" alt="Quatre oiseaux dansent au-dessus de leurs partitions sur le morceau Galway" width="420"></p>
+<p align="center"><img src="docs/demo.gif" alt="Four birds dancing above their scores on the song Galway" width="420"></p>
 
-**In English.** MuBirds turns a song into a little flock: [MuScriptor](https://github.com/muscriptor/muscriptor) (Kyutai × Mirelo) transcribes the mix into one score per instrument, and each instrument becomes a bird that dances while its part plays, with its score scrolling underneath. Click a bird to silence it. Try the example songs, or upload 60 seconds of your own. A personal project built on an open model, not an official Kyutai or Mirelo demo.
+MuBirds turns a song into a little flock. [MuScriptor](https://github.com/muscriptor/muscriptor), an open model by Kyutai and Mirelo, transcribes a mixed song into one score per instrument. Each instrument becomes a bird that dances while its part plays, with its score scrolling underneath. Click a bird to silence it.
 
-**En français.**
+Try the example songs, or upload 60 seconds of your own. The page is in English and French (browser language, or the FR/EN button).
 
-Chaque instrument d'un morceau devient un oiseau qui danse sur sa partie, avec sa partition qui défile dessous. La page existe en français et en anglais (langue du navigateur, ou bouton FR/EN).
+> A personal project built on an open model, not an official Kyutai or Mirelo demo.
 
-MuBirds est une démo web construite sur [MuScriptor](https://github.com/muscriptor/muscriptor), un modèle open source de Kyutai et Mirelo qui transcrit un morceau mixé en une partition par instrument. Les partitions sont rejouées avec des sons simples ; un clic sur un oiseau le fait taire.
+## How it works
 
-> Projet personnel construit sur un modèle ouvert, pas une démo officielle de Kyutai ou de Mirelo.
+- **Page** (`web/`): plain HTML, CSS and JavaScript. Sound with [Tone.js](https://tonejs.github.io/); birds animated in SVG and CSS, or with [lottie-web](https://github.com/airbnb/lottie-web) for the drawn ones.
+- **Server** (`server/`): FastAPI, in a Docker Hugging Face Space. It serves the page, receives a song (10 MB and 60 seconds at most, one analysis at a time), transcribes it with MuScriptor small or medium and returns a JSON of notes, tempo and beats. Uploaded files are deleted after processing.
+- The example songs are analysed in advance (`tools/make_examples.py`, which has the Space analyse them), so they play instantly without using the model.
 
-**État :** démo en ligne. On peut écouter les morceaux d'exemple ou envoyer un morceau : un oiseau par instrument, sa partition dessous.
-
-## Comment ça marche
-
-- **Page** (`web/`) : HTML, CSS et JavaScript simples. Son avec [Tone.js](https://tonejs.github.io/), oiseaux animés avec [lottie-web](https://github.com/airbnb/lottie-web) ou en SVG et CSS.
-- **Serveur** (`server/`) : FastAPI, dans un Space Hugging Face de type Docker. Il sert la page, reçoit un morceau (10 Mo et 60 secondes au maximum, une analyse à la fois), le transcrit et renvoie un JSON de notes. Les fichiers envoyés sont supprimés après traitement.
-- Les morceaux d'exemple sont préparés à l'avance (`tools/make_examples.py`, qui les fait analyser par le Space) et ne sollicitent pas le modèle.
-
-## Lancer en local
+## Run locally
 
 ```bash
 uv venv .venv --python 3.12
 uv pip install --python .venv -r requirements.txt
-.venv/bin/python -m uvicorn server.app:app --port 7860   # Windows : .venv\Scripts\python
+.venv/bin/python -m uvicorn server.app:app --port 7860   # Windows: .venv\Scripts\python
 ```
 
-Puis ouvrir http://127.0.0.1:7860. ffmpeg doit être installé.
+Then open http://127.0.0.1:7860. ffmpeg must be installed. Without MuScriptor installed locally, the example songs work and uploads are politely refused.
 
-Tests (Playwright, Chromium, Firefox, simulations mobiles) :
+Tests (Playwright: Chromium, Firefox, mobile emulation):
 
 ```bash
 npm install
@@ -57,20 +51,20 @@ npx playwright install
 npx playwright test
 ```
 
-## Crédits
+## Credits
 
-- **MuScriptor** : Kyutai et Mirelo. [Dépôt](https://github.com/muscriptor/muscriptor), [modèles sur Hugging Face](https://huggingface.co/MuScriptor), [article](https://arxiv.org/abs/2607.08168). Code sous licence MIT, poids sous licence CC BY-NC 4.0.
-- **Oiseaux dessinés** : dessins et animations (Glaxnimate) de l'autrice du projet.
-- **Oiseaux SVG** : créés par l'autrice du projet avec ChatGPT, Gemini et Claude.
-- **Polices** : [Fraunces](https://github.com/undercasetype/Fraunces) et [DM Sans](https://github.com/googlefonts/dm-fonts), sous SIL Open Font License 1.1 (licences dans `web/fonts/`).
-- **Morceaux d'exemple** (60 premières secondes, avec un fondu) : Kevin MacLeod ([incompetech.com](https://incompetech.com)), sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) :
+- **MuScriptor**: Kyutai and Mirelo. [Repository](https://github.com/muscriptor/muscriptor), [models on Hugging Face](https://huggingface.co/MuScriptor), [paper](https://arxiv.org/abs/2607.08168). Code under the MIT license, weights under CC BY-NC 4.0.
+- **Drawn birds**: drawings and animations (Glaxnimate) by the author.
+- **SVG birds**: made by the author with ChatGPT, Gemini and Claude.
+- **Fonts**: [Fraunces](https://github.com/undercasetype/Fraunces) and [DM Sans](https://github.com/googlefonts/dm-fonts), under the SIL Open Font License 1.1 (licenses in `web/fonts/`).
+- **Example songs** (first 60 seconds, with a fade-out): Kevin MacLeod ([incompetech.com](https://incompetech.com)), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
   "Adeste Fideles (Shorter)", "Fuzzball Parade", "Galway", "Island Meet and Greet", "Magic Escape Room", "Verano Sensual".
 
-## Licence
+## License
 
-Code de MuBirds : MIT (voir `LICENSE`). Les poids de MuScriptor restent sous licence CC BY-NC 4.0 : pas d'usage commercial.
+MuBirds code: MIT (see `LICENSE`). The MuScriptor weights remain under CC BY-NC 4.0: no commercial use.
 
-## Citation de MuScriptor
+## Citing MuScriptor
 
 ```bibtex
 @misc{rouard2026muscriptoropenmodelmultiinstrument,
