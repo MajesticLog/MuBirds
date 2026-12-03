@@ -209,45 +209,84 @@ html[lang="fr"] [data-lang="en"], html[lang="en"] [data-lang="fr"] { display: no
 @keyframes drop-in { from { transform: translate(-50%, -12px); opacity: 0; } }
 
 /* --- Analyse : ce que fait le modèle (voir model-anim.js) ---------------------
-   Phases sur data-phase : whole (le morceau), cut (blocs de 5 s),
-   focus (zoom sur un bloc), split (le bloc se sépare en pistes). */
+   Même vocabulaire que le reste de la page : formes très arrondies, pastels
+   avec leur encre, légère inclinaison, ombre « bouton enfoncé », rebonds.
+   Phases sur data-phase : whole (le morceau, une seule pilule), cut (tuiles
+   de 5 s), focus (bulle du zoom sur une tuile), split (la bulle se partage en
+   partitions, comme celles sous les oiseaux). */
 .model-anim { width: min(440px, 88vw); margin: 0 auto; }
-.model-anim .song { display: flex; height: 46px; }
+.model-anim .song {
+  display: flex; height: 50px; padding: 0 10px; border-radius: 999px; background: var(--wisteria);
+  box-shadow: 0 5px 0 #c9c4ec; transition: background 0.3s, box-shadow 0.3s, padding 0.3s;
+}
+/* Une tuile par bloc de 5 s ; couleurs : fond, encre des barres, ombre */
 .model-anim .block {
-  flex: 1; display: flex; align-items: center; gap: 1.5px; padding: 0 1px; margin: 0;
-  border-radius: 0; background: transparent;
-  transition: margin 0.5s var(--spring), background 0.4s, opacity 0.4s, transform 0.45s var(--spring), border-radius 0.4s, box-shadow 0.4s;
+  --bg: var(--wisteria); --ink: #4b4fa8;
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 2px; padding: 0 2px; margin: 0;
+  border-radius: 0; background: transparent; rotate: 0deg;
+  transition: margin 0.45s var(--spring), background 0.3s, box-shadow 0.3s, rotate 0.45s var(--spring),
+    border-radius 0.3s, opacity 0.3s, transform 0.45s var(--spring);
 }
-.model-anim .block i { flex: 1; height: calc(var(--h) * 100%); background: var(--deep); border-radius: 2px; transition: background 0.4s, height 0.4s; }
+.model-anim .block.t-butter { --bg: var(--butter); --ink: #a45a12; }
+.model-anim .block.t-wisteria { --bg: var(--wisteria); --ink: #4b4fa8; }
+.model-anim .block.t-pink { --bg: var(--pink); --ink: var(--cherry); }
+.model-anim .block.t-lime { --bg: var(--lime); --ink: var(--leaf); }
+.model-anim .block.t-sky { --bg: #d8e7f7; --ink: #2f5f93; }
+.model-anim .block.done { --bg: var(--apricot); --ink: #fff8ee; }
+.model-anim .block i {
+  width: 3.5px; flex: none; height: calc(var(--h) * 70%); min-height: 5px; border-radius: 99px;
+  background: var(--deep); transition: background 0.3s;
+}
 .model-anim .block.done i { background: var(--apricot-dark); }
+/* Découpé : la pilule disparaît, chaque bloc devient une tuile */
+.model-anim:not([data-phase="whole"]) .song { background: transparent; box-shadow: none; padding: 0; }
 .model-anim:not([data-phase="whole"]) .block {
-  margin: 0 3px; padding: 0 4px; border-radius: 9px; background: var(--card);
-  box-shadow: 0 2px 0 rgba(59, 71, 184, 0.14);
+  margin: 0 3px; border-radius: 12px; background: var(--bg); rotate: var(--tilt);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--bg), var(--ink) 28%);
 }
-.model-anim[data-phase="focus"] .block:not(.current), .model-anim[data-phase="split"] .block:not(.current) { opacity: 0.35; }
-.model-anim[data-phase="focus"] .block.current, .model-anim[data-phase="split"] .block.current { transform: translateY(-4px) scale(1.12); background: var(--wisteria); }
-.model-anim .funnel { display: block; width: 100%; height: 22px; opacity: 0; transition: opacity 0.4s; }
-.model-anim .funnel polygon { fill: var(--wisteria); }
+.model-anim:not([data-phase="whole"]) .block i { background: var(--ink); }
+.model-anim:not([data-phase="whole"]) .block.done { box-shadow: 0 4px 0 var(--apricot-dark); }
+.model-anim[data-phase="focus"] .block:not(.current), .model-anim[data-phase="split"] .block:not(.current) { opacity: 0.45; }
+.model-anim[data-phase="focus"] .block.current, .model-anim[data-phase="split"] .block.current { transform: translateY(-7px) scale(1.15); rotate: 0deg; }
+/* La bulle du zoom : comme les bulles de la page, pointe vers la tuile */
+/* Écran étroit : tuiles et barres plus serrées, pour que les 12 tiennent */
+@media (max-width: 520px) {
+  .model-anim .block { gap: 1.5px; padding: 0 1px; min-width: 0; }
+  .model-anim .block i { width: 2.5px; }
+  .model-anim:not([data-phase="whole"]) .block { margin: 0 2px; border-radius: 10px; }
+}
 .model-anim .zoom {
-  position: relative; height: 128px; border-radius: 18px; background: var(--card);
-  box-shadow: 0 3px 0 rgba(59, 71, 184, 0.14);
-  opacity: 0; transform: scale(0.6); transform-origin: 50% 0;
-  transition: opacity 0.4s, transform 0.5s var(--spring);
+  position: relative; height: 112px; margin-top: 22px; border-radius: 26px; background: var(--card);
+  box-shadow: 0 14px 40px rgba(43, 42, 58, 0.14);
+  opacity: 0; transform: translateY(10px) scale(0.85); transform-origin: var(--tail, 50%) 0;
+  transition: opacity 0.25s, transform 0.45s var(--spring);
 }
-.model-anim[data-phase="focus"] .funnel, .model-anim[data-phase="split"] .funnel { opacity: 1; }
+.model-anim .zoom::before {
+  content: ''; position: absolute; top: -8px; left: var(--tail, 50%); width: 18px; height: 18px; margin-left: -9px;
+  background: var(--card); border-radius: 4px; transform: rotate(45deg);
+}
 .model-anim[data-phase="focus"] .zoom, .model-anim[data-phase="split"] .zoom { opacity: 1; transform: none; }
-/* Dans le zoom : d'abord la forme d'onde du bloc, puis les pistes qui s'en écartent */
-.model-anim .zoom-wave { position: absolute; inset: 14px 18px; display: flex; align-items: center; gap: 2.5px; transition: opacity 0.4s, transform 0.5s; }
-.model-anim .zoom-wave i { flex: 1; height: calc(var(--h) * 100%); background: var(--deep); border-radius: 3px; }
-.model-anim[data-phase="split"] .zoom-wave { opacity: 0; transform: scaleY(0.2); }
-.model-anim .lanes { position: absolute; inset: 12px 14px; display: grid; grid-template-rows: repeat(4, 1fr); gap: 6px; }
-.model-anim .lane {
-  position: relative; border-radius: 7px; background: color-mix(in srgb, var(--c) 26%, transparent);
-  opacity: 0; transform: translateY(calc((1.5 - var(--k)) * 100%)) scaleY(0.3);
-  transition: opacity 0.35s, transform 0.55s var(--spring);
+/* Dans la bulle : d'abord le son du bloc en grand */
+.model-anim .zoom-wave {
+  position: absolute; inset: 16px 22px; display: flex; align-items: center; justify-content: space-between;
+  transition: opacity 0.3s, transform 0.45s var(--spring);
 }
-.model-anim[data-phase="split"] .lane { opacity: 1; transform: none; transition-delay: calc(var(--k) * 0.12s + 0.15s); }
-.model-anim .lane b { position: absolute; height: 40%; border-radius: 4px; background: var(--c); box-shadow: 0 0 0 1.5px rgba(37, 34, 32, 0.55); }
+.model-anim .zoom-wave i { width: 6px; height: calc(var(--h) * 100%); min-height: 8px; border-radius: 99px; background: var(--deep); }
+.model-anim[data-phase="split"] .zoom-wave { opacity: 0; transform: scaleY(0.2); }
+/* … puis les partitions qui en sortent, côte à côte comme sous les oiseaux */
+.model-anim .lanes { position: absolute; inset: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.model-anim .lane {
+  position: relative; border-radius: 14px; overflow: hidden;
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  opacity: 0; transform: scale(0.6) translateY(12px);
+  transition: opacity 0.25s, transform 0.5s var(--spring);
+}
+.model-anim .lane::after { /* le curseur, comme sur les partitions */
+  content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 1.5px; background: var(--deep); opacity: 0.5;
+}
+.model-anim[data-phase="split"] .lane { opacity: 1; transform: none; transition-delay: calc(var(--k) * 0.1s + 0.15s); }
+.model-anim .lane b { position: absolute; height: 4px; background: var(--c); opacity: 0.55; }
+.model-anim .lane b.on { opacity: 1; }
 .analysis-text { font-family: var(--title); font-weight: 700; font-size: 22px; color: var(--deep); margin: 16px 0 4px; }
 
 /* --- Les oiseaux, sans branche ---------------------------------------------- */

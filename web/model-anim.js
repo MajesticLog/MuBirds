@@ -14,10 +14,14 @@
 
 const modelAnim = (() => {
   const el = document.getElementById('model-anim');
-  const BARS = 10; // barres par bloc dans la bande du morceau
-  const FINE = 40; // barres par bloc dans le zoom (forme plus fine)
+  const BARS = 5; // barres par tuile dans la bande du morceau (épaisses, comme les icônes)
+  const FINE = 30; // barres par bloc dans la bulle du zoom
   const MAX_SECONDS = 60; // le serveur ne garde que les 60 premières secondes
-  const LANE_COLORS = ['#F2B830', '#F26B6C', '#5479A8', '#9FA95A'];
+  // Couleurs de quelques oiseaux : les cartes de pistes ressemblent aux
+  // partitions sous les oiseaux (teintées de leur couleur).
+  const LANE_COLORS = ['#E65D28', '#5479A8', '#9FA95A', '#9A8CC2'];
+  // Tuiles du morceau : les pastels des boutons de la page, à tour de rôle.
+  const TILES = ['butter', 'wisteria', 'pink', 'lime', 'sky'];
   const PHASES = [['whole', 1300], ['cut', 1300], ['focus', 1400], ['split', 2800]];
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -79,10 +83,11 @@ const modelAnim = (() => {
   // Le morceau : un bloc par tranche de 5 s, chacun avec ses barres.
   function renderSong() {
     peaks = source ? resample(source, total * FINE) : genericPeaks(total * FINE);
-    const blocks = Array.from({ length: total }, (_, k) => `<div class="block">${bars(blockPeaks(k, false))}</div>`).join('');
+    // Inclinaison de chaque tuile : petite, alternée, comme les boutons du bas.
+    const blocks = Array.from({ length: total }, (_, k) =>
+      `<div class="block t-${TILES[k % TILES.length]}" style="--tilt:${k % 2 ? 2.5 : -2.5}deg">${bars(blockPeaks(k, false))}</div>`).join('');
     el.innerHTML = `
       <div class="song">${blocks}</div>
-      <svg class="funnel" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="0,0 0,0 100,100 0,100" /></svg>
       <div class="zoom">
         <div class="zoom-wave"></div>
         <div class="lanes"></div>
@@ -94,30 +99,30 @@ const modelAnim = (() => {
     el.querySelectorAll('.block').forEach((b, k) => b.classList.toggle('done', k < done));
   }
 
-  // Pistes illustratives : quelques notes au hasard sur chaque piste.
+  // Pistes illustratives, dessinées comme les partitions sous les oiseaux :
+  // une carte teintée, des notes en traits fins, le curseur au milieu.
   function lanes() {
     return LANE_COLORS.map((c, k) => {
       const notes = [];
-      let x = Math.random() * 12;
-      while (x < 88) {
-        const w = 6 + Math.random() * 16;
-        notes.push(`<b style="left:${x.toFixed(1)}%;width:${w.toFixed(1)}%;top:${(15 + Math.random() * 45).toFixed(0)}%"></b>`);
-        x += w + 4 + Math.random() * 12;
+      let x = 4 + Math.random() * 10;
+      while (x < 90) {
+        const w = 8 + Math.random() * 18;
+        const strong = Math.random() < 0.4 ? ' class="on"' : '';
+        notes.push(`<b${strong} style="left:${x.toFixed(1)}%;width:${w.toFixed(1)}%;top:${(14 + Math.random() * 62).toFixed(0)}%"></b>`);
+        x += w + 3 + Math.random() * 10;
       }
       return `<div class="lane" style="--c:${c};--k:${k}">${notes.join('')}</div>`;
     }).join('');
   }
 
   // Choisit le bloc zoomé : celui en cours d'analyse si on le connaît, sinon
-  // le suivant à chaque tour. Prépare le zoom et l'entonnoir qui le relie.
+  // le suivant à chaque tour. Prépare la bulle du zoom, dont la pointe vise la tuile.
   function chooseFocus() {
     focus = progressKnown ? Math.min(done, total - 1) : (focus + 1) % total;
     el.querySelectorAll('.block').forEach((b, k) => b.classList.toggle('current', k === focus));
     el.querySelector('.zoom-wave').innerHTML = bars(blockPeaks(focus, true));
     el.querySelector('.lanes').innerHTML = lanes();
-    const a = (focus / total) * 100;
-    const b = ((focus + 1) / total) * 100;
-    el.querySelector('.funnel polygon').setAttribute('points', `${a},0 ${b},0 96,100 4,100`);
+    el.querySelector('.zoom').style.setProperty('--tail', `${(((focus + 0.5) / total) * 100).toFixed(1)}%`);
   }
 
   function step() {
@@ -169,6 +174,8 @@ const modelAnim = (() => {
         run();
       } else {
         markDone();
+        // Le zoom n'est pas encore ouvert : il vise tout de suite le nouveau bloc en cours.
+        if (['whole', 'cut'].includes(el.dataset.phase)) chooseFocus();
       }
     },
     stop() {
