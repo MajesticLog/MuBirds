@@ -6,7 +6,7 @@ colorTo: green
 sdk: docker
 app_port: 7860
 license: mit
-short_description: Playing around with MuScriptor: instruments become birds
+short_description: Playing around with MuScriptor — instruments become birds
 thumbnail: https://huggingface.co/spaces/Potiron/MuBirds/resolve/main/web/preview.jpg
 models:
   - MuScriptor/muscriptor-small
