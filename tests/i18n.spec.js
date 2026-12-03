@@ -18,6 +18,7 @@ test.describe('navigateur en anglais', () => {
     await expect(page.locator('#lang-btn')).toHaveText('FR');
     await expect(page.locator('#open-examples')).toHaveAttribute('data-tip', 'Example songs');
     await expect(page.locator('#model-btn')).toHaveAttribute('data-tip', /^Small model: fast/);
+    await expect(page.locator('#model-btn .toggle-tag')).toHaveText('model');
     await page.locator('#open-upload').click();
     await expect(page.locator('#upload h2')).toHaveText('Your song');
     await expect(page.locator('#send')).toHaveText('Let the birds listen');

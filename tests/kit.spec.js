@@ -56,6 +56,9 @@ test('page servie par FastAPI : écran de repos, état du serveur, à propos, sa
   await expect(page.locator('.intro span:visible')).toContainText('Birds demo · un projet perso avec le modèle de transcription musicale de Kyutai et Mirelo');
   await expect(page.locator('.intro a:visible')).toHaveAttribute('href', 'https://github.com/muscriptor/muscriptor');
   await expect(page.locator('.dock button')).toHaveCount(3);
+  // L'étiquette « modèle » et sa flèche, au-dessus de l'interrupteur.
+  await expect(page.locator('#model-btn .toggle-tag')).toBeVisible();
+  await expect(page.locator('#model-btn .toggle-tag')).toHaveText('modèle');
   await expect(page.locator('#scene-birds')).toBeHidden();
   await expect(page.locator('#analysis')).toBeHidden();
   await expect(page.locator('.bubble')).toHaveCount(2);

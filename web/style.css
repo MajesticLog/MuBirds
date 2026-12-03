@@ -121,6 +121,13 @@ body.s-analyse .scene.analysis, body.s-birds .scene.birds { display: block; anim
   transition: transform 0.18s var(--spring);
 }
 .toggle:hover { transform: translateY(-3px); }
+/* Étiquette « modèle » au-dessus, avec une flèche dessinée vers l'interrupteur
+   (dit à quoi il sert, aussi sur écran tactile où la bulle de survol n'existe pas) */
+.toggle .toggle-tag {
+  position: absolute; left: 18%; bottom: calc(100% + 1px); display: flex; align-items: flex-start; gap: 3px;
+  font: 700 15px var(--title); color: var(--cherry); white-space: nowrap; rotate: -5deg; pointer-events: none;
+}
+.toggle .toggle-tag svg { width: 24px; height: 22px; margin-top: 4px; }
 .toggle:focus-visible { outline: 3px solid var(--deep); outline-offset: 3px; }
 .toggle .knob {
   position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px);
@@ -129,7 +136,7 @@ body.s-analyse .scene.analysis, body.s-birds .scene.birds { display: block; anim
 }
 .toggle[aria-checked="true"] .knob { transform: translateX(100%); }
 .toggle .opt { position: relative; text-align: center; opacity: 0.55; transition: opacity 0.2s; }
-.toggle[aria-checked="false"] .opt:nth-of-type(2), .toggle[aria-checked="true"] .opt:nth-of-type(3) { opacity: 1; }
+.toggle[aria-checked="false"] .opt-small, .toggle[aria-checked="true"] .opt-medium { opacity: 1; }
 @media (max-width: 420px) { .toggle { width: 150px; font-size: 14px; } }
 
 /* Coin en haut à droite : langue et à-propos. */

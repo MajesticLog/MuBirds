@@ -80,9 +80,14 @@
       </button>
       <!-- Interrupteur du modèle : small (à gauche) ou medium (à droite) -->
       <button id="model-btn" class="toggle" type="button" role="switch" aria-checked="false" data-size="small">
+        <!-- Étiquette « modèle » avec une flèche vers l'interrupteur -->
+        <span class="toggle-tag" aria-hidden="true">
+          <svg viewBox="0 0 26 24"><path d="M23 4 C14 3 8 8 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /><path d="M2.5 13.5 L6 19.5 L11 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span data-i18n="model.label">modèle</span>
+        </span>
         <span class="knob" aria-hidden="true"></span>
-        <span class="opt" aria-hidden="true">small</span>
-        <span class="opt" aria-hidden="true">medium</span>
+        <span class="opt opt-small" aria-hidden="true">small</span>
+        <span class="opt opt-medium" aria-hidden="true">medium</span>
       </button>
     </nav>
   </main>

@@ -10,3 +10,6 @@ oiseaux
 sources
 *.md
 !README.md
+# Page d'aperçu de l'animation d'analyse : pour le développement seulement,
+# pas publiée sur le Space (choix de Zoé, 2026-12-03).
+web/anim-preview
