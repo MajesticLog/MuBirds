@@ -272,7 +272,8 @@ html[lang="fr"] [data-lang="en"], html[lang="en"] [data-lang="fr"] { display: no
   transition: opacity 0.3s, transform 0.45s var(--spring);
 }
 .model-anim .zoom-wave i { width: 6px; height: calc(var(--h) * 100%); min-height: 8px; border-radius: 99px; background: var(--deep); }
-.model-anim[data-phase="split"] .zoom-wave { opacity: 0; transform: scaleY(0.2); }
+/* Le son du bloc ne se voit que pendant le zoom : caché aussi quand la bulle se referme */
+.model-anim:not([data-phase="focus"]) .zoom-wave { opacity: 0; transform: scaleY(0.2); }
 /* … puis les partitions qui en sortent : des bandes empilées, sur toute la
    durée du bloc, pour dire que les instruments jouent en même temps. Elles
    partent du milieu (là où était le son) et s'écartent. */

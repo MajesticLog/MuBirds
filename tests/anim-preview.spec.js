@@ -26,3 +26,23 @@ test('aperçu de l’animation : fichier lu dans le navigateur, avancement simul
   expect(apiCalls).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+// Bug du 2026-12-03 : quand la bulle du zoom se refermait, la forme d'onde
+// (déjà celle du bloc suivant) réapparaissait un instant dedans.
+test('animation : le son du zoom ne réapparaît pas quand la bulle se referme', async ({ page }) => {
+  await page.goto('http://127.0.0.1:7860/anim-preview/');
+  const log = await page.evaluate(async () => {
+    const out = [];
+    const el = document.getElementById('model-anim');
+    const t0 = performance.now();
+    while (performance.now() - t0 < 8500) { // un tour complet et le début du suivant
+      const z = el.querySelector('.zoom');
+      const w = el.querySelector('.zoom-wave');
+      if (z) out.push({ phase: el.dataset.phase, bulle: +getComputedStyle(z).opacity, son: +getComputedStyle(w).opacity });
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    return out;
+  });
+  expect(log.some((x) => x.phase === 'focus' && x.son > 0.9)).toBe(true); // le zoom montre bien le son
+  expect(log.filter((x) => x.phase === 'whole' && x.bulle > 0.05 && x.son > 0.05)).toEqual([]);
+});

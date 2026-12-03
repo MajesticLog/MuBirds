@@ -127,7 +127,9 @@ const modelAnim = (() => {
 
   function step() {
     const [name, ms] = PHASES[phase];
-    if (name === 'whole') chooseFocus();
+    // Le bloc suivant se prépare au découpage, quand la bulle est déjà
+    // refermée : son contenu change sans qu'on le voie.
+    if (name === 'cut') chooseFocus();
     el.dataset.phase = name;
     phase = (phase + 1) % PHASES.length;
     timer = setTimeout(step, ms);
@@ -174,8 +176,9 @@ const modelAnim = (() => {
         run();
       } else {
         markDone();
-        // Le zoom n'est pas encore ouvert : il vise tout de suite le nouveau bloc en cours.
-        if (['whole', 'cut'].includes(el.dataset.phase)) chooseFocus();
+        // Bulle fermée et bloc déjà choisi pour ce tour : il vise tout de suite
+        // le nouveau bloc en cours (pendant « whole », ce sera fait au découpage).
+        if (el.dataset.phase === 'cut') chooseFocus();
       }
     },
     stop() {
