@@ -13,7 +13,7 @@ test.describe('navigateur en anglais', () => {
     page.on('pageerror', (err) => errors.push(err.message));
     await page.goto(`${BASE}/`);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('.intro span:visible')).toHaveText("Birds demo · a personal project with Kyutai and Mirelo's music transcription model. Each instrument becomes a bird.");
+    await expect(page.locator('.intro span:visible')).toHaveText("MuScriptor Birds demo · a personal project with Kyutai and Mirelo's music transcription model. Each instrument becomes a bird.");
     await expect(page).toHaveTitle(/Birds demo \(personal project\)/);
     await expect(page.locator('#lang-btn')).toHaveText('FR');
     await expect(page.locator('#open-examples')).toHaveAttribute('data-tip', 'Example songs');
@@ -37,13 +37,13 @@ test.describe('navigateur en anglais', () => {
     // Passage en français.
     await page.locator('#lang-btn').click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-    await expect(page.locator('.intro span:visible')).toHaveText('Birds demo · un projet perso avec le modèle de transcription musicale de Kyutai et Mirelo. Chaque instrument devient un oiseau.');
+    await expect(page.locator('.intro span:visible')).toHaveText('MuScriptor Birds demo · un projet perso avec le modèle de transcription musicale de Kyutai et Mirelo. Chaque instrument devient un oiseau.');
     await expect(page.locator('#lang-btn')).toHaveText('EN');
     await expect(page.locator('#open-examples')).toHaveAttribute('data-tip', "Morceaux d'exemple");
     // Le choix est retenu au rechargement.
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-    await expect(page.locator('.intro span:visible')).toHaveText('Birds demo · un projet perso avec le modèle de transcription musicale de Kyutai et Mirelo. Chaque instrument devient un oiseau.');
+    await expect(page.locator('.intro span:visible')).toHaveText('MuScriptor Birds demo · un projet perso avec le modèle de transcription musicale de Kyutai et Mirelo. Chaque instrument devient un oiseau.');
     expect(errors).toEqual([]);
   });
 

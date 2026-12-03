@@ -6,14 +6,14 @@ colorTo: green
 sdk: docker
 app_port: 7860
 license: mit
-short_description: Birds demo — a personal project with MuScriptor
+short_description: MuScriptor Birds demo — a personal project
 thumbnail: https://huggingface.co/spaces/Potiron/MuBirds/resolve/main/web/preview.jpg
 models:
   - MuScriptor/muscriptor-small
   - MuScriptor/muscriptor-medium
 ---
 
-# MuScriptor — Birds demo
+# MuBirds — MuScriptor Birds demo
 
 *A personal project with MuScriptor, the music transcription model by Kyutai and Mirelo.*
 

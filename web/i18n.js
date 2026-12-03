@@ -11,7 +11,7 @@
 
 const STRINGS = {
   fr: {
-    'page.title': 'MuScriptor · Birds demo (projet perso)',
+    'page.title': 'MuBirds · MuScriptor Birds demo (projet perso)',
     'about': 'À propos',
     'lang.switch': 'English',
     'nav': 'Commandes',
@@ -69,7 +69,7 @@ const STRINGS = {
     'close': 'Fermer',
   },
   en: {
-    'page.title': 'MuScriptor · Birds demo (personal project)',
+    'page.title': 'MuBirds · MuScriptor Birds demo (personal project)',
     'about': 'About',
     'lang.switch': 'Français',
     'nav': 'Controls',

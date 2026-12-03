@@ -50,10 +50,10 @@ async function expectUploadsEmpty() {
 
 test('page servie par FastAPI : écran de repos, état du serveur, à propos, sans erreur', async ({ page }) => {
   const errors = await openKit(page);
-  await expect(page).toHaveTitle(/MuScriptor · Birds demo/);
+  await expect(page).toHaveTitle(/MuBirds · MuScriptor Birds demo/);
   // Au repos : le titre, la ligne qui présente MuScriptor, les 3 boutons ; ni oiseaux, ni bulle, ni message.
-  await expect(page.locator('h1')).toHaveText('MuScriptor');
-  await expect(page.locator('.intro span:visible')).toContainText('Birds demo · un projet perso avec le modèle de transcription musicale de Kyutai et Mirelo');
+  await expect(page.locator('h1')).toHaveText('MuBirds');
+  await expect(page.locator('.intro span:visible')).toContainText('MuScriptor Birds demo · un projet perso avec le modèle de transcription musicale de Kyutai et Mirelo');
   await expect(page.locator('.intro a:visible')).toHaveAttribute('href', 'https://github.com/muscriptor/muscriptor');
   await expect(page.locator('.dock button')).toHaveCount(3);
   // L'étiquette « modèle » et sa flèche, au-dessus de l'interrupteur.

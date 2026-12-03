@@ -13,7 +13,7 @@ test('Space en ligne : la page s’affiche et parle au serveur, sans erreur', as
   page.on('pageerror', (err) => errors.push(err.message));
 
   await page.goto(`${URL}/`);
-  await expect(page).toHaveTitle(/MuScriptor · Birds demo/);
+  await expect(page).toHaveTitle(/MuBirds · MuScriptor Birds demo/);
   // L'état du serveur (venu de /api/health) s'affiche dans la bulle « ton morceau ».
   await page.locator('#open-upload').click();
   await page.waitForTimeout(3000);
